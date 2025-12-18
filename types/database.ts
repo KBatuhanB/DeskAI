@@ -22,6 +22,9 @@ export interface Database {
       /**
        * Mail Table Schema
        * Stores all customer support tickets with AI analysis
+       * 
+       * Note: This schema matches the actual Supabase database structure.
+       * The database does NOT have an 'updated_at' column.
        */
       Mail: {
         // Row type: What you get when reading from the database
@@ -34,7 +37,6 @@ export interface Database {
           ai_sentiment: 'angry' | 'neutral' | 'satisfied' | 'potential'
           ai_priority: 'urgent' | 'high' | 'normal' | 'low'
           created_at: string
-          updated_at: string
           resolved_at: string | null
           ai_suggested_reply: string | null
         }
@@ -48,7 +50,6 @@ export interface Database {
           ai_sentiment?: 'angry' | 'neutral' | 'satisfied' | 'potential'
           ai_priority?: 'urgent' | 'high' | 'normal' | 'low'
           created_at?: string // Auto-generated timestamp
-          updated_at?: string // Auto-generated timestamp
           resolved_at?: string | null
           ai_suggested_reply?: string | null
         }
@@ -62,11 +63,77 @@ export interface Database {
           ai_sentiment?: 'angry' | 'neutral' | 'satisfied' | 'potential'
           ai_priority?: 'urgent' | 'high' | 'normal' | 'low'
           created_at?: string
-          updated_at?: string
           resolved_at?: string | null
           ai_suggested_reply?: string | null
         }
         // Relationships: Define foreign keys (for future expansion)
+        Relationships: []
+      }
+      /**
+       * Orders Table Schema
+       * Stores order information for RAG system lookups
+       */
+      orders: {
+        Row: {
+          order_id: string
+          tracking_number: string | null
+          status: string
+          status_description: string | null
+          customer_name: string | null
+          customer_email: string | null
+          delivery_address: string | null
+          order_date: string | null
+          estimated_delivery: string | null
+          actual_delivery: string | null
+          is_delayed: boolean | null
+          delay_days: number | null
+          delay_reason: string | null
+          carrier: string | null
+          urgency: string | null
+          package_count: number | null
+          order_total: number | null
+          currency: string | null
+        }
+        Insert: {
+          order_id: string
+          tracking_number?: string | null
+          status: string
+          status_description?: string | null
+          customer_name?: string | null
+          customer_email?: string | null
+          delivery_address?: string | null
+          order_date?: string | null
+          estimated_delivery?: string | null
+          actual_delivery?: string | null
+          is_delayed?: boolean | null
+          delay_days?: number | null
+          delay_reason?: string | null
+          carrier?: string | null
+          urgency?: string | null
+          package_count?: number | null
+          order_total?: number | null
+          currency?: string | null
+        }
+        Update: {
+          order_id?: string
+          tracking_number?: string | null
+          status?: string
+          status_description?: string | null
+          customer_name?: string | null
+          customer_email?: string | null
+          delivery_address?: string | null
+          order_date?: string | null
+          estimated_delivery?: string | null
+          actual_delivery?: string | null
+          is_delayed?: boolean | null
+          delay_days?: number | null
+          delay_reason?: string | null
+          carrier?: string | null
+          urgency?: string | null
+          package_count?: number | null
+          order_total?: number | null
+          currency?: string | null
+        }
         Relationships: []
       }
     }

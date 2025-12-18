@@ -1,17 +1,18 @@
 /**
  * Tickets API Route
  * 
- * Handles CRUD operations for tickets
+ * Handles CRUD operations for tickets with automatic AI analysis
  * 
  * Endpoints:
  * - GET /api/tickets - Fetch all tickets with optional filtering
- * - POST /api/tickets - Create a new ticket
+ * - POST /api/tickets - Create a new ticket (auto-analyzes with AI)
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getTickets, createTicket } from '@/lib/db/queries';
+import { getTickets, createTicket, updateTicket } from '@/lib/db/queries';
 import { CreateTicketDto } from '@/types/ticket';
 import { ApiResponse } from '@/types/api';
+import { analyzeTicket, isOpenAIConfigured } from '@/lib/ai';
 
 /**
  * GET /api/tickets
@@ -80,6 +81,14 @@ export async function POST(request: NextRequest) {
 
     const newTicket = await createTicket(body);
 
+    // Auto-analyze ticket with AI (non-blocking)
+    // This runs in the background to avoid slowing down ticket creation
+    if (isOpenAIConfigured()) {
+      analyzeAndUpdateTicket(newTicket.id, body.message_text).catch((err) => {
+        console.error('[POST /api/tickets] Auto-analysis failed:', err);
+      });
+    }
+
     const response: ApiResponse<typeof newTicket> = {
       success: true,
       data: newTicket,
@@ -98,5 +107,46 @@ export async function POST(request: NextRequest) {
     };
 
     return NextResponse.json(response, { status: 500 });
+  }
+}
+
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+/**
+ * Analyze ticket with AI and update database
+ * 
+ * This function runs asynchronously after ticket creation.
+ * It performs sentiment and priority analysis, then updates the ticket.
+ * 
+ * @param ticketId - The ticket ID to analyze
+ * @param messageText - The customer message text
+ */
+async function analyzeAndUpdateTicket(
+  ticketId: string,
+  messageText: string
+): Promise<void> {
+  try {
+    console.log(`[Auto-Analysis] Starting analysis for ticket ${ticketId}`);
+    
+    const result = await analyzeTicket(messageText, ticketId);
+    
+    if (result.success && result.data) {
+      await updateTicket(ticketId, {
+        ai_sentiment: result.data.sentiment,
+        ai_priority: result.data.priority,
+      });
+      
+      console.log(
+        `[Auto-Analysis] Ticket ${ticketId} analyzed: ` +
+        `sentiment=${result.data.sentiment}, priority=${result.data.priority}`
+      );
+    } else {
+      console.error(`[Auto-Analysis] Analysis failed for ticket ${ticketId}:`, result.error);
+    }
+  } catch (error) {
+    console.error(`[Auto-Analysis] Error analyzing ticket ${ticketId}:`, error);
+    throw error;
   }
 }

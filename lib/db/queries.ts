@@ -131,9 +131,9 @@ export async function createTicket(ticketData: CreateTicketDto): Promise<Ticket>
  */
 export async function updateTicket(id: string, updates: UpdateTicketDto): Promise<Ticket> {
   try {
+    // Only include fields that exist in the database schema
     const updateData: TicketUpdate = {
       ...updates,
-      updated_at: new Date().toISOString(),
     };
 
     const { data, error } = await supabase

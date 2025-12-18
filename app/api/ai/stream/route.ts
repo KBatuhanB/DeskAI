@@ -1,0 +1,200 @@
+/**
+ * AI Streaming Reply API Route
+ * 
+ * Provides streaming AI reply generation using Vercel AI SDK.
+ * Streams tokens as they are generated for better UX.
+ * 
+ * Now includes RAG (Retrieval-Augmented Generation) support:
+ * 1. Extracts entities (order IDs) from customer message
+ * 2. Looks up order data from database
+ * 3. Injects factual context into AI prompt
+ * 
+ * @route POST /api/ai/stream
+ */
+
+import { streamText } from 'ai';
+import { openaiProvider, AI_MODELS, isOpenAIConfigured } from '@/lib/ai';
+import { SYSTEM_PROMPT_REPLY, getReplyGenerationPrompt } from '@/lib/ai/prompts';
+import { costTracker } from '@/lib/ai/cost-tracker';
+import { extractEntities } from '@/lib/ai/entity-extractor';
+import { lookupOrder } from '@/lib/ai/order-service';
+import { buildRAGContext } from '@/lib/ai/rag-context';
+
+export const runtime = 'edge';
+export const maxDuration = 30;
+
+/**
+ * Request body schema for streaming reply generation
+ */
+interface StreamReplyRequest {
+  ticketId: string;
+  customerMessage: string;
+  customerName: string;
+  sentiment: string;
+  priority: string;
+  ticketStatus: string;
+}
+
+/**
+ * POST handler for streaming AI reply generation with RAG support
+ */
+export async function POST(request: Request) {
+  try {
+    // Parse request body
+    const body: StreamReplyRequest = await request.json();
+    const { ticketId, customerMessage, customerName, sentiment, priority, ticketStatus } = body;
+
+    // Validate required fields
+    if (!customerMessage) {
+      return new Response(
+        JSON.stringify({ error: 'customerMessage is required' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if OpenAI is configured
+    if (!isOpenAIConfigured()) {
+      // Return a fallback response without streaming
+      const fallbackReply = `Sayın ${customerName || 'Müşterimiz'},
+
+Mesajınız için teşekkür ederiz. Talebiniz ekibimiz tarafından incelenmektedir.
+
+En kısa sürede size dönüş yapacağız.
+
+Saygılarımızla,
+Nova Lojistik Müşteri Hizmetleri`;
+
+      return new Response(
+        JSON.stringify({ 
+          error: 'OpenAI not configured',
+          fallback: fallbackReply 
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check daily cost limit
+    if (costTracker.isDailyLimitExceeded()) {
+      return new Response(
+        JSON.stringify({ error: 'Daily API cost limit exceeded' }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // =========================================================================
+    // RAG PIPELINE: Extract entities and lookup order data
+    // =========================================================================
+    
+    // Step 1: Extract entities (order IDs, tracking numbers) from message
+    const extractionResult = extractEntities(customerMessage);
+    console.log(`[RAG] Extracted entities:`, {
+      primaryOrderId: extractionResult.primaryOrderId,
+      entitiesCount: extractionResult.entities.length,
+    });
+
+    // Step 2: Lookup order data if we found an order ID
+    let orderData = null;
+    if (extractionResult.primaryOrderId) {
+      const lookupResult = await lookupOrder(extractionResult.primaryOrderId);
+      if (lookupResult.success && lookupResult.order) {
+        orderData = lookupResult.order;
+        console.log(`[RAG] Order found:`, {
+          orderId: orderData.orderId,
+          status: orderData.status,
+          isDelayed: orderData.isDelayed,
+        });
+      } else {
+        console.log(`[RAG] Order not found: ${extractionResult.primaryOrderId}`);
+      }
+    }
+
+    // Step 3: Build RAG context with retrieved data
+    const ragContext = buildRAGContext(extractionResult, orderData, customerMessage);
+    console.log(`[RAG] Context built:`, {
+      hasSystemData: ragContext.hasSystemData,
+      dataSources: ragContext.metadata.dataSourcesUsed,
+    });
+
+    // =========================================================================
+    // AI GENERATION with RAG-enhanced prompt
+    // =========================================================================
+
+    // Start cost tracking
+    const trackingId = costTracker.startTracking('gpt-4o', 'reply', ticketId);
+    const startTime = Date.now();
+
+    // Generate the prompt WITH RAG context
+    const userPrompt = getReplyGenerationPrompt(
+      {
+        customerMessage,
+        customerName: customerName || 'Müşterimiz',
+        sentiment: sentiment || 'neutral',
+        priority: priority || 'normal',
+        ticketStatus: ticketStatus || 'open',
+      },
+      ragContext  // Now passing RAG context!
+    );
+
+    // Stream the response using Vercel AI SDK
+    const result = streamText({
+      model: openaiProvider(AI_MODELS.PRIMARY),
+      system: SYSTEM_PROMPT_REPLY,
+      prompt: userPrompt,
+      temperature: 0.7,
+      onFinish: async ({ usage }) => {
+        // Track usage after streaming completes
+        const latencyMs = Date.now() - startTime;
+        costTracker.endTracking(
+          trackingId,
+          usage?.inputTokens || 0,
+          usage?.outputTokens || 0,
+          true
+        );
+        
+        console.log(`[AI Stream] Reply generated for ticket ${ticketId} in ${latencyMs}ms`, {
+          hadOrderContext: ragContext.hasSystemData,
+        });
+      },
+    });
+
+    // Return the streaming response
+    return result.toTextStreamResponse();
+
+  } catch (error: any) {
+    console.error('[AI Stream] Error:', error);
+    
+    return new Response(
+      JSON.stringify({ error: error.message || 'Failed to generate reply' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+}
+
+/**
+ * GET handler for health check
+ */
+export async function GET() {
+  try {
+    const configured = isOpenAIConfigured();
+    const dailyCost = costTracker.getDailyCost();
+    const limitExceeded = costTracker.isDailyLimitExceeded();
+
+    return new Response(
+      JSON.stringify({
+        status: 'ok',
+        configured,
+        dailyCost,
+        limitExceeded,
+      }),
+      { 
+        status: 200, 
+        headers: { 'Content-Type': 'application/json' } 
+      }
+    );
+  } catch (error: any) {
+    return new Response(
+      JSON.stringify({ status: 'error', message: error.message }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+}

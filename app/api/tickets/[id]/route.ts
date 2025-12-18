@@ -20,10 +20,11 @@ import { ApiResponse } from '@/types/api';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ticket = await getTicketById(params.id);
+    const { id } = await params;
+    const ticket = await getTicketById(id);
 
     const response: ApiResponse<typeof ticket> = {
       success: true,
@@ -33,7 +34,8 @@ export async function GET(
 
     return NextResponse.json(response, { status: 200 });
   } catch (error: any) {
-    console.error(`[GET /api/tickets/${params.id}] Error:`, error);
+    const { id } = await params;
+    console.error(`[GET /api/tickets/${id}] Error:`, error);
 
     const response: ApiResponse<null> = {
       success: false,
@@ -53,12 +55,13 @@ export async function GET(
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const body: UpdateTicketDto = await request.json();
 
-    const updatedTicket = await updateTicket(params.id, body);
+    const updatedTicket = await updateTicket(id, body);
 
     const response: ApiResponse<typeof updatedTicket> = {
       success: true,
@@ -69,7 +72,8 @@ export async function PUT(
 
     return NextResponse.json(response, { status: 200 });
   } catch (error: any) {
-    console.error(`[PUT /api/tickets/${params.id}] Error:`, error);
+    const { id } = await params;
+    console.error(`[PUT /api/tickets/${id}] Error:`, error);
 
     const response: ApiResponse<null> = {
       success: false,
@@ -83,14 +87,15 @@ export async function PUT(
 
 /**
  * DELETE /api/tickets/[id]
- * Delete a ticket permanently
+ * Delete a ticket
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await deleteTicket(params.id);
+    const { id } = await params;
+    await deleteTicket(id);
 
     const response: ApiResponse<null> = {
       success: true,
@@ -100,7 +105,8 @@ export async function DELETE(
 
     return NextResponse.json(response, { status: 200 });
   } catch (error: any) {
-    console.error(`[DELETE /api/tickets/${params.id}] Error:`, error);
+    const { id } = await params;
+    console.error(`[DELETE /api/tickets/${id}] Error:`, error);
 
     const response: ApiResponse<null> = {
       success: false,

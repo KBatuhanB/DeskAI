@@ -19,8 +19,12 @@ import { updateTicketAction, deleteTicketAction } from "@/actions/ticket-actions
 import { TicketStatus } from "@/types/ticket"
 
 export default function TicketsPage() {
-  // Fetch tickets with auto-refresh
-  const { tickets, loading, error, refetch } = useTickets({ autoRefresh: true })
+  // Use polling-based auto-refresh (more reliable than Realtime)
+  // Polls every 3 seconds to detect new tickets
+  const { tickets, loading, error, refetch } = useTickets({ 
+    autoRefresh: true,         // Polling every 3 seconds
+    enableAutoAnalyze: true,   // Auto-analyze null sentiment/priority
+  })
   
   // Filter state
   const [filters, setFilters] = React.useState<TicketFiltersState>({

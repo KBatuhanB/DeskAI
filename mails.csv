@@ -1,0 +1,101 @@
+id,customer_name,message_text,status,ai_sentiment,ai_priority,created_at
+1,John Smith,"Hello, my order ORD-32145 shows delivered but I don't have it. Tracking number: TRK-778899. Please advise.",Open,, ,2025-11-01 10:23:45
+2,Emily Johnson,"Hi, can you provide a shipping quote for PRD-1001 to Toronto, Canada? Dimensions: 40x30x20cm, weight 2.5kg.",Open,, ,2025-11-02 12:11:30
+3,Michael Brown,"My item arrived broken — product code PRD-2045. I attached photos. What is the return process and how long will refund take?",Open,, ,2025-11-03 09:45:12
+4,Sarah Davis,"Thanks for the fast delivery, everything looks perfect.",Open,, ,2025-11-04 14:17:55
+5,David Wilson,"Is express shipping available for order ORD-90012? I need it next business day.",Open,, ,2025-11-05 11:12:05
+6,Jessica Lee,"I received the wrong item. I ordered SKU-AB123 but got SKU-XZ999. Please advise exchange steps.",Open,, ,2025-11-06 16:32:10
+7,Daniel Martinez,"How long does international shipping take to Germany for PRD-3010? Any customs fees I should expect?",Open,, ,2025-11-07 13:20:33
+8,Ashley Hernandez,"Great service — product arrived early and well packed. Thank you!",Open,, ,2025-11-08 09:45:50
+9,Matthew Lopez,"I need to change delivery address for ORD-44122. New address: 123 New St, Apt 4B. Is that possible?",Open,, ,2025-11-09 15:17:22
+10,Olivia Gonzalez,"My package is missing — tracking TRK-555000 shows 'in transit' for 10 days. Please escalate.",Open,, ,2025-11-10 08:30:44
+11,James Perez,"Do you offer weekend deliveries in Istanbul? Need confirmation for PRD-4100 shipment.",Open,, ,2025-11-11 14:50:12
+12,Mia Wilson,"Thank you, the parcel arrived early and in perfect condition.",Open,, ,2025-11-12 10:12:33
+13,Christopher Anderson,"Package damaged during transit. Order ORD-77881, items inside broken. Requesting replacement or refund.",Open,, ,2025-11-13 09:05:21
+14,Sophia Thomas,"I want to return an item (PRD-1122). What's the return address and cost?",Open,, ,2025-11-14 13:33:10
+15,Joshua Taylor,"Excellent communication from your support team — thanks!",Open,, ,2025-11-15 12:11:55
+16,Isabella Moore,"Can I track my shipment with tracking TRK-334455? It shows no updates.",Open,, ,2025-11-16 11:45:10
+17,Ethan Jackson,"My order ORD-55678 is delayed — expected delivery was 3 days ago. Please explain the delay and new ETA.",Open,, ,2025-11-17 15:50:45
+18,Ava Martin,"Thanks for your quick response on my last query, really helpful.",Open,, ,2025-11-18 09:22:30
+19,Alexander White,"Can I cancel my order ORD-99000 and get a full refund? I changed my mind.",Open,, ,2025-11-19 10:10:10
+20,Charlotte Harris,"The package was opened and items missing — ORD-22334. Photos attached. How do we proceed?",Open,, ,2025-11-20 14:15:50
+21,Benjamin Clark,"Do you offer bulk shipping discounts for SKU-BULK-500? Need quote for 200 units to Spain.",Open,, ,2025-11-21 12:12:12
+22,Amelia Lewis,"Very happy with the service — will order again.",Open,, ,2025-11-22 09:09:09
+23,William Robinson,"The product (PRD-0789) is defective after one use. Warranty info?",Open,, ,2025-11-23 16:05:33
+24,Harper Walker,"How do I update a saved billing card on my account?",Open,, ,2025-11-24 11:25:45
+25,Elijah Hall,"Thanks for resolving my issue quickly — great support.",Open,, ,2025-11-25 10:10:10
+26,Evelyn Allen,"Teslimat gecikti — siparişim ORD-66771 nerede? (Turkish sample)",Open,, ,2025-11-01 12:12:12
+27,Michael Young,"Can I change the delivery method to pickup at local depot for ORD-33421?",Open,, ,2025-11-02 14:15:20
+28,Abigail King,"I received everything in perfect condition — nicely packed.",Open,, ,2025-11-03 10:11:22
+29,Daniel Wright,"Why is my tracking number TRK-000999 not returning updates? Please check with carrier.",Open,, ,2025-11-04 13:35:44
+30,Elizabeth Scott,"Do you provide insurance for high-value items like PRD-9000? Cost and coverage details please.",Open,, ,2025-11-05 09:50:12
+31,David Green,"Quick delivery, very satisfied.",Open,, ,2025-11-06 15:05:55
+32,Sophia Adams,"The item is broken on arrival — PRD-3040. Requesting return label and refund.",Open,, ,2025-11-07 08:22:33
+33,James Baker,"Can I get express shipping for PRD-2211 and receive by Friday?",Open,, ,2025-11-08 12:33:44
+34,Mia Gonzalez,"Excellent packaging, no issues.",Open,, ,2025-11-09 11:11:11
+35,Benjamin Nelson,"The wrong product was sent — I ordered PRD-4500 but received PRD-4501. What next?",Open,, ,2025-11-10 14:44:55
+36,Emma Carter,"Thanks for the support, very professional.",Open,, ,2025-11-11 10:10:10
+37,Alexander Mitchell,"How long will it take for international delivery to Australia for item PRD-6789?",Open,, ,2025-11-12 09:55:22
+38,Isabella Perez,"My shipment was delayed again — multiple delays for ORD-12121, please escalate.",Open,, ,2025-11-13 12:05:44
+39,William Roberts,"Very pleased with the service, thank you.",Open,, ,2025-11-14 14:15:33
+40,Ava Turner,"The package arrived damaged — outer box crushed and item scratched.",Open,, ,2025-11-15 09:09:09
+41,Elijah Phillips,"Can I track ORD-55600 via your website or an external tracker?",Open,, ,2025-11-16 13:20:12
+42,Harper Campbell,"Thanks, everything arrived on time and intact.",Open,, ,2025-11-17 11:11:11
+43,Michael Parker,"Shipment missing items — invoice shows 3 pieces but received 2, ORD-33211.",Open,, ,2025-11-18 15:12:33
+44,Abigail Evans,"Do you ship internationally to Brazil? Restrictions or extra fees?",Open,, ,2025-11-19 10:05:10
+45,Daniel Edwards,"Fast and reliable service — much appreciated.",Open,, ,2025-11-20 12:10:10
+46,Elizabeth Collins,"My parcel was stolen from my doorstep — ORD-77300. Any insurance claim?",Open,, ,2025-11-21 14:25:55
+47,David Stewart,"How do I update my shipping address for future orders?",Open,, ,2025-11-22 09:12:33
+48,Sophia Sanchez,"Thank you for your prompt assistance, everything sorted.",Open,, ,2025-11-23 10:10:10
+49,James Morris,"The item arrived late — can I get compensation for delay?",Open,, ,2025-11-24 12:33:44
+50,Mia Rogers,"Great customer service, very responsive.",Open,, ,2025-11-25 11:11:11
+51,John Davis,"Package not delivered yet — tracking TRK-121212 stuck at hub. Please investigate.",Open,, ,2025-11-01 13:12:05
+52,Emily Thompson,"I need a shipping quote for 3 items: PRD-1001, PRD-1002, PRD-1003 to Berlin.",Open,, ,2025-11-02 14:20:22
+53,Michael White,"Product arrived broken — requesting immediate replacement for SKU-XY321.",Open,, ,2025-11-03 10:30:45
+54,Sarah Harris,"Thanks, very fast delivery as promised.",Open,, ,2025-11-04 15:15:33
+55,David King,"Do you ship to Europe and what are typical transit times?",Open,, ,2025-11-05 11:11:11
+56,Jessica Scott,"Wrong item received — order shows PRD-2222 but I have PRD-2223.",Open,, ,2025-11-06 16:16:16
+57,Daniel Moore,"How long for international shipping and do you handle customs paperwork?",Open,, ,2025-11-07 13:13:13
+58,Ashley Taylor,"Very happy with service! Packaging excellent.",Open,, ,2025-11-08 09:09:09
+59,Matthew Anderson,"I need to change delivery address for ORD-44190: new address is 55 King Rd.",Open,, ,2025-11-09 15:15:15
+60,Olivia Thomas,"Package missing — last scan TRK-998877 was two weeks ago.",Open,, ,2025-11-10 08:08:08
+61,James Lee,"Do you offer Saturday deliveries in my postcode?",Open,, ,2025-11-11 14:14:14
+62,Mia White,"Thanks for early delivery — made my day!",Open,, ,2025-11-12 10:10:10
+63,Christopher Harris,"Package damaged on arrival, box soaked. Order ORD-66000.",Open,, ,2025-11-13 09:09:09
+64,Sophia Martin,"I want to return PRD-5050 — how do I start the return?",Open,, ,2025-11-14 13:13:13
+65,Joshua Thompson,"Excellent service as always, thank you.",Open,, ,2025-11-15 12:12:12
+66,Isabella White,"Track my shipment: TRK-443322 shows at customs, any update?",Open,, ,2025-11-16 11:11:11
+67,Ethan Harris,"Order delayed — ORD-88112 ETA moved twice. Please explain.",Open,, ,2025-11-17 15:15:15
+68,Ava Martinez,"Thanks for quick response on my return query.",Open,, ,2025-11-18 09:09:09
+69,Alexander Lewis,"Cancel my order ORD-99001 and refund to card ending 4242.",Open,, ,2025-11-19 10:10:10
+70,Charlotte Robinson,"Package opened and items missing — want to file a claim for ORD-55443.",Open,, ,2025-11-20 14:14:14
+71,Benjamin Walker,"Bulk shipping discount request for SKU-B2: 1000 units to Poland. Need CIF and lead time.",Open,, ,2025-11-21 12:12:12
+72,Amelia Young,"Very satisfied with the purchase, thanks!",Open,, ,2025-11-22 09:09:09
+73,William Hall,"Product defective after first use — warranty claim for PRD-3333.",Open,, ,2025-11-23 16:16:16
+74,Harper Allen,"Update billing info — my card expired, need to add new card.",Open,, ,2025-11-24 11:11:11
+75,Elijah Wright,"Issue resolved quickly, appreciate the help.",Open,, ,2025-11-25 10:10:10
+76,Evelyn Harris,"Teslimat gecikti, siparişim ORD-66772 ne zaman gelecek? (Turkish)",Open,, ,2025-11-01 12:12:12
+77,Michael Allen,"Change delivery method to courier pickup for ORD-22444.",Open,, ,2025-11-02 14:14:14
+78,Abigail Scott,"Received everything perfect — no complaints.",Open,, ,2025-11-03 10:10:10
+79,Daniel Young,"Tracking number TRK-777000 not updating, carrier site has no info.",Open,, ,2025-11-04 13:13:13
+80,Elizabeth Hall,"Do you offer insurance for high-value parcels? Need quote for PRD-9999.",Open,, ,2025-11-05 09:09:09
+81,David Allen,"Quick and satisfied — thanks for speedy handling.",Open,, ,2025-11-06 15:15:15
+82,Sophia Baker,"Item broken on arrival — requesting return label for PRD-2020.",Open,, ,2025-11-07 08:08:08
+83,James Wilson,"Express shipping available for PRD-7777? Delivery by Thursday needed.",Open,, ,2025-11-08 12:12:12
+84,Mia Lewis,"Excellent packaging — impressed with care taken.",Open,, ,2025-11-09 11:11:11
+85,Benjamin Thompson,"Wrong product sent — please arrange pickup and exchange for PRD-1212.",Open,, ,2025-11-10 14:14:14
+86,Emma White,"Thanks for support — everyone was helpful.",Open,, ,2025-11-11 10:10:10
+87,Alexander Harris,"International delivery time to Canada for ORD-44000? Any delays due to customs?",Open,, ,2025-11-12 09:09:09
+88,Isabella Allen,"Shipment delayed again — multiple promises missed for ORD-99988.",Open,, ,2025-11-13 12:12:12
+89,William Scott,"Pleased with service — will recommend to colleagues.",Open,, ,2025-11-14 14:14:14
+90,Ava Martin,"Package damaged — outer box torn and inner items scratched, ORD-33200.",Open,, ,2025-11-15 09:09:09
+91,Elijah Thomas,"Can I track my order online with order ID ORD-55321?",Open,, ,2025-11-16 13:13:13
+92,Harper Lewis,"Everything arrived on time and intact — thank you.",Open,, ,2025-11-17 11:11:11
+93,Michael Robinson,"Shipment missing items — invoice mismatch, ORD-33299.",Open,, ,2025-11-18 15:15:15
+94,Abigail Harris,"Do you ship internationally to Australia? Any special paperwork?",Open,, ,2025-11-19 10:10:10
+95,Daniel Clark,"Fast and reliable service — impressed.",Open,, ,2025-11-20 12:12:12
+96,Elizabeth Lewis,"Parcel stolen from doorstep — TRK-665544. How to claim insurance?",Open,, ,2025-11-21 14:14:14
+97,David Allen,"Please update my shipping address on file to 8 New Lane.",Open,, ,2025-11-22 09:09:09
+98,Sophia Scott,"Thanks for prompt assistance, issue closed.",Open,, ,2025-11-23 10:10:10
+99,James Wilson,"Item arrived late — can I get a partial refund for delay? ORD-11011.",Open,, ,2025-11-24 12:12:12
+100,Mia Thomas,"Great customer service! Quick replies and helpful staff.",Open,, ,2025-11-25 11:11:11

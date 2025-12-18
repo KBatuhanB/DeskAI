@@ -24,8 +24,11 @@ export default function DashboardPage() {
   // Fetch dashboard statistics
   const { stats, loading: statsLoading, error: statsError } = useDashboardStats()
   
-  // Fetch recent tickets
-  const { tickets, loading: ticketsLoading } = useTickets()
+  // Use polling-based auto-refresh for tickets
+  const { tickets, loading: ticketsLoading } = useTickets({
+    autoRefresh: true,         // Polling every 3 seconds
+    enableAutoAnalyze: true,   // Auto-analyze null sentiment/priority
+  })
 
   // Calculate sentiment data for the overview component
   const sentimentData = stats ? {

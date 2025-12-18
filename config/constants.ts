@@ -113,9 +113,10 @@ export const MAX_ITEMS_PER_PAGE = 100;
 
 /**
  * Auto-refresh Interval (milliseconds)
- * Default: 30 seconds
+ * Polling interval for fetching new tickets
+ * Set to 3 seconds for near-realtime experience
  */
-export const REFRESH_INTERVAL = 30000;
+export const REFRESH_INTERVAL = 3000; // 3 seconds
 
 /**
  * Date Format Settings

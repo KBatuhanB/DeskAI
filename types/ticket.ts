@@ -23,6 +23,9 @@ export type PriorityLevel = 'urgent' | 'high' | 'normal' | 'low';
 /**
  * Core Ticket Interface
  * Represents a customer support ticket in the system
+ * 
+ * Note: This interface matches the actual Supabase Mail table schema.
+ * The database does NOT have an 'updated_at' column.
  */
 export interface Ticket {
   id: string;
@@ -33,7 +36,6 @@ export interface Ticket {
   ai_sentiment: SentimentType;
   ai_priority: PriorityLevel;
   created_at: string;
-  updated_at: string;
   resolved_at: string | null;
   ai_suggested_reply: string | null;
 }
@@ -63,6 +65,8 @@ export interface CreateTicketDto {
  */
 export interface UpdateTicketDto {
   status?: TicketStatus;
+  ai_sentiment?: SentimentType;
+  ai_priority?: PriorityLevel;
   ai_suggested_reply?: string;
   resolved_at?: string;
 }

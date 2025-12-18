@@ -42,6 +42,13 @@ interface HeaderProps {
 
 export function Header({ onMenuClick }: HeaderProps) {
   const [isDark, setIsDark] = React.useState(false)
+  const [mounted, setMounted] = React.useState(false)
+
+  // Prevent hydration mismatch - only render theme toggle after mount
+  React.useEffect(() => {
+    setMounted(true)
+    setIsDark(document.documentElement.classList.contains("dark"))
+  }, [])
 
   // Toggle dark mode
   const toggleTheme = () => {
@@ -78,19 +85,22 @@ export function Header({ onMenuClick }: HeaderProps) {
       {/* Right Section - Actions & Profile */}
       <div className="flex items-center gap-2">
         {/* Theme Toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleTheme}
-          className="text-muted-foreground"
-        >
-          {isDark ? (
-            <Sun className="w-5 h-5" />
-          ) : (
-            <Moon className="w-5 h-5" />
-          )}
-          <span className="sr-only">Toggle theme</span>
-        </Button>
+        {mounted && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            className="text-muted-foreground"
+            suppressHydrationWarning
+          >
+            {isDark ? (
+              <Sun className="w-5 h-5" />
+            ) : (
+              <Moon className="w-5 h-5" />
+            )}
+            <span className="sr-only">Toggle theme</span>
+          </Button>
+        )}
 
         {/* Notifications */}
         <Button variant="ghost" size="icon" className="relative">
@@ -102,8 +112,8 @@ export function Header({ onMenuClick }: HeaderProps) {
 
         {/* User Profile Dropdown */}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-full">
+          <DropdownMenuTrigger asChild suppressHydrationWarning>
+            <Button variant="ghost" size="icon" className="rounded-full" suppressHydrationWarning>
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">
                 NL
               </div>

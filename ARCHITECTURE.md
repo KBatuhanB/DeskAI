@@ -26,8 +26,10 @@
 **Özellikler:**
 - ✅ Dashboard (istatistikler, sentiment dağılımı)
 - ✅ Ticket yönetimi (listeleme, filtreleme, detay görüntüleme)
-- ✅ AI sentiment/priority analizi
-- 🚧 AI yanıt önerisi (GPT-4o entegrasyonu bekliyor)
+- ✅ AI sentiment/priority analizi (GPT-4o-mini)
+- ✅ AI yanıt önerisi (GPT-4o entegrasyonu)
+- ✅ Streaming responses (Vercel AI SDK)
+- ✅ Token kullanım ve maliyet takibi
 - 🚧 Supabase Realtime (canlı güncellemeler)
 - 🚧 CRUD formu (yeni ticket oluşturma)
 
@@ -43,7 +45,10 @@
 | **Styling** | Tailwind CSS | v4 | CSS utility framework |
 | **UI Library** | shadcn/ui + Radix UI | - | Accessible components |
 | **Icons** | Lucide React | - | Icon library |
-| **AI** | OpenAI GPT-4o | - | Yanıt önerisi (planned) |
+| **AI** | OpenAI GPT-4o/4o-mini | - | Yanıt önerisi ve analiz |
+| **AI SDK** | Vercel AI SDK | 5.x | Streaming responses |
+| **Rate Limiting** | p-limit | - | Concurrent request limiting |
+| **Validation** | Zod | - | Response validation |
 | **Deployment** | Vercel | - | Production hosting (planned) |
 
 ---
@@ -91,6 +96,12 @@ desk-ai/
 │       └── TicketFilters.tsx    # Filter controls (search, status, etc.)
 │
 ├── lib/                          # Utility libraries
+│   ├── ai/                      # AI module (GPT-4o integration)
+│   │   ├── openai-client.ts     # OpenAI client + rate limiting
+│   │   ├── prompts.ts           # Prompt engineering templates
+│   │   ├── services.ts          # Core AI service functions
+│   │   ├── cost-tracker.ts      # Token usage & cost tracking
+│   │   └── index.ts             # Central exports
 │   ├── db/
 │   │   ├── supabase.ts          # Supabase client instance
 │   │   └── queries.ts           # Database query functions
@@ -98,11 +109,12 @@ desk-ai/
 │
 ├── actions/                      # Server Actions
 │   ├── ticket-actions.ts        # CRUD operations for tickets
-│   └── ai-actions.ts            # AI-related operations
+│   └── ai-actions.ts            # AI-related operations (sentiment, priority, reply)
 │
 ├── hooks/                        # React Hooks
 │   ├── useTickets.ts            # Fetch tickets with filters
-│   └── useDashboardStats.ts     # Fetch dashboard statistics
+│   ├── useDashboardStats.ts     # Fetch dashboard statistics
+│   └── useAIReply.ts            # AI reply streaming hook
 │
 ├── types/                        # TypeScript types
 │   └── ticket.ts                # Ticket type definitions
@@ -632,30 +644,371 @@ desk-ai/
 **Ne İş Yapar:** AI işlemleri server actions.
 
 **İçerik:**
+- `analyzeTicketAction(ticketId)` - Ticket'ı analiz edip sentiment/priority belirler
 - `generateAIReplyAction(ticketId, messageText)` - AI yanıt önerisi oluşturur
-- `analyzeSentimentAction(text)` - Sentiment analizi (planned)
+- `getAIHealthAction()` - AI servisinin durumunu kontrol eder
 - `'use server'` directive
 
-**Kullanım:** "AI Cevap Öner" butonunda çağrılır
+**Kullanım:** "AI ile Analiz Et" ve "AI Cevap Öner" butonlarında çağrılır
 
 **Neden Oluşturuldu:** OpenAI API çağrılarını server-side yapmak (API key güvenliği)
 
 ---
 
+### **11.5. AI MODULE (lib/ai/) - RAG Architecture**
+
+> **🚀 Machine Learning Engineer Level Implementation**
+> 
+> Bu modül "Retrieval-Augmented Generation (RAG)" mimarisi kullanmaktadır.
+> Saf prompt engineering yerine, veritabanından alınan gerçek verilerle
+> zenginleştirilmiş yapay zeka yanıtları üretir.
+
+#### RAG Mimari Akışı
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         DeskAI RAG PIPELINE                                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  ┌──────────────┐    ┌──────────────┐    ┌──────────────┐    ┌───────────┐  │
+│  │   Customer   │    │    Entity    │    │    Order     │    │    RAG    │  │
+│  │   Message    │───▶│   Extractor  │───▶│   Service    │───▶│  Context │ │
+│  │              │    │ (NER Module) │    │  (Mock DB)   │    │  Builder  │  │
+│  └──────────────┘    └──────────────┘    └──────────────┘    └─────┬─────┘  │
+│                                                                     │       │
+│                                                                     ▼       │
+│                      ┌──────────────────────────────────────────────────┐   │
+│                      │              PROMPT INJECTION                    │   │
+│                      │  ┌────────────────────────────────────────────┐  │   │
+│                      │  │ System Data + Priority Override + Facts    │  │   │
+│                      │  └────────────────────────────────────────────┘  │   │
+│                      └──────────────────────────────────────────────────┘   │
+│                                          │                                  │
+│                                          ▼                                  │
+│  ┌──────────────┐    ┌──────────────────────────────────────────────────┐   │
+│  │   OpenAI     │◀───│           RAG-Enhanced Prompts                   │   │
+│  │   GPT-4o     │    │  (Sentiment + Priority + Reply Generation)       │   │
+│  └──────┬───────┘    └──────────────────────────────────────────────────┘   │
+│         │                                                                   │
+│         ▼                                                                   │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │                     DATA-DRIVEN AI RESPONSE                           │   │
+│  │  • Sentiment based on TONE (not facts)                               │   │
+│  │  • Priority based on SYSTEM DATA (can override sentiment)            │   │
+│  │  • Reply based on VERIFIED ORDER DATA (no hallucination)             │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### RAG vs Traditional Prompt Engineering
+
+| Aspect | Traditional (Before) | RAG (After) |
+|--------|---------------------|-------------|
+| Priority Logic | Based on sentiment only | Based on verified system data |
+| Reply Content | Generic templates | Factual, order-specific responses |
+| Hallucination Risk | High (AI invents details) | Low (uses real database) |
+| Lost Package | May miss if customer is polite | ALWAYS escalated to urgent |
+| Data Integration | None | Full order lookup + context injection |
+
+---
+
+#### `lib/ai/entity-extractor.ts` (NEW - RAG Step 1)
+**Ne İş Yapar:** Named Entity Recognition (NER) - Müşteri mesajından business entity'leri çıkarır.
+
+**İçerik:**
+- `extractEntities(text)` - Ana extraction fonksiyonu
+- `extractOrderIds(text)` - Sipariş numaralarını bulur (ORD-XXXXX, #12345, etc.)
+- `hasOrderReference(text)` - Hızlı sipariş referansı kontrolü
+- Regex pattern'ları: Türkçe/İngilizce sipariş referansları
+- Confidence scoring (HIGH, MEDIUM, LOW)
+
+**Kullanım:**
+```typescript
+const result = extractEntities("Siparişim ORD-12345 nerede?");
+// result.primaryOrderId = "ORD-12345"
+// result.entities = [{ type: 'ORDER_ID', value: 'ORD-12345', confidence: 0.95 }]
+```
+
+**Neden Oluşturuldu:** RAG pipeline'ın ilk adımı - neyi araştıracağımızı belirler
+
+---
+
+#### `lib/ai/order-service.ts` (NEW - RAG Step 2)
+**Ne İş Yapar:** Mock database layer - Supabase'i simüle eden sipariş servisi.
+
+**İçerik:**
+- `lookupOrder(orderId)` - Tek sipariş sorgulama
+- `lookupOrders(orderIds)` - Batch sipariş sorgulama
+- `getOrderStatusSummary(order)` - Durum özeti (problematic, severity)
+- `isUrgentOrder(order)` - Aciliyet kontrolü
+- Mock data: 5 farklı senaryo (DELIVERED, IN_TRANSIT, LOST, DELAYED, PROCESSING)
+
+**Mock Senaryolar:**
+| Order ID | Status | Scenario |
+|----------|--------|----------|
+| ORD-12345 | IN_TRANSIT | Normal teslimat |
+| ORD-67890 | DELIVERED | Başarılı teslim |
+| ORD-99999 | LOST | ⚠️ Kayıp kargo |
+| ORD-55555 | DELAYED | 5 gün gecikmeli |
+| ORD-11111 | PROCESSING | Hazırlanıyor |
+
+**Kullanım:**
+```typescript
+const result = await lookupOrder("ORD-99999");
+// result.order.status = "LOST"
+// result.order.statusSummary.problemSeverity = "CRITICAL"
+```
+
+**Neden Oluşturuldu:** Production'da Supabase ile değiştirilecek mock layer
+
+---
+
+#### `lib/ai/rag-context.ts` (NEW - RAG Step 3)
+**Ne İş Yapar:** Context builder - Alınan verileri AI prompt'larına inject edilebilir hale getirir.
+
+**İçerik:**
+- `buildRAGContext(entities, orderData, message)` - Tam context oluşturur
+- `shouldEscalatePriority(context)` - Escalation kontrolü
+- Priority recommendation logic:
+  - LOST → ALWAYS urgent
+  - DELAYED > 7 days → urgent
+  - DELAYED 3-6 days → minimum high
+- `promptInjection` object: systemDataSection, factualContext, priorityGuidance, replyGuidelines
+
+**Kullanım:**
+```typescript
+const context = buildRAGContext(extractionResult, orderData, message);
+// context.hasSystemData = true
+// context.priorityRecommendation.overridesSentiment = true
+// context.promptInjection.systemDataSection = "Order ORD-99999: LOST..."
+```
+
+**Neden Oluşturuldu:** Entity ve Order verilerini AI-ready prompt injection'a dönüştürür
+
+---
+
+#### `lib/ai/openai-client.ts`
+**Ne İş Yapar:** OpenAI client ve rate limiter konfigürasyonu.
+
+**İçerik:**
+- `OPENAI_CONFIG` - API key, organization, model isimleri
+- `AI_MODELS` - PRIMARY (gpt-4o), FAST (gpt-4o-mini)
+- `openai` - Direct API client instance
+- `openaiProvider` - Vercel AI SDK provider
+- `rateLimiter` - p-limit ile 5 concurrent request limiti
+- `parseOpenAIError()` - Hata mesajı parsing
+- `isOpenAIConfigured()` - Config kontrolü
+
+**Kullanım:** AI servisleri ve streaming route'lar tarafından kullanılır
+
+**Neden Oluşturuldu:** OpenAI client'ı tek bir yerden yönetmek, rate limiting
+
+---
+
+#### `lib/ai/prompts.ts` (UPDATED for RAG)
+**Ne İş Yapar:** AI prompt mühendisliği - RAG context injection destekli promptlar.
+
+**İçerik:**
+- `SYSTEM_PROMPT_BASE` - Ana sistem promptu (Nova Lojistik bağlamı)
+- `SYSTEM_PROMPT_RAG_ANALYSIS` - Data-driven analiz promptu
+- `getSentimentAnalysisPrompt(message, ragContext?)` - RAG destekli sentiment
+- `getPriorityDetectionPrompt(message, sentiment, ragContext?)` - DATA-DRIVEN priority
+- `getReplyGenerationPrompt(params, ragContext?)` - FACTUAL yanıt üretimi
+- `getCombinedAnalysisPrompt(message, ragContext?)` - Tek seferde analiz
+- `getRAGSystemMessage(type, ragContext?)` - RAG system message builder
+
+**RAG Prompt Injection Örneği:**
+```
+═══════════════════════════════════════════════════════════════
+📊 VERIFIED SYSTEM DATA (CRITICAL FOR PRIORITY DECISION)
+═══════════════════════════════════════════════════════════════
+Order ID: ORD-99999
+Status: LOST
+Last Known Location: İstanbul Dağıtım Merkezi
+Problem: Package marked as lost in transit
+
+📌 SYSTEM RECOMMENDED PRIORITY: URGENT
+   Reason: Lost packages always require immediate attention
+   Should Override Sentiment: YES
+═══════════════════════════════════════════════════════════════
+```
+
+**Kullanım:** AI service fonksiyonları tarafından kullanılır
+
+**Neden Oluşturuldu:** Tutarlı ve optimize promptlar, veri-odaklı karar verme
+
+---
+
+#### `lib/ai/services.ts` (UPDATED for RAG)
+**Ne İş Yapar:** Core AI service fonksiyonları - Full RAG pipeline integration.
+
+**İçerik:**
+- `executeRAGPipeline(message)` - Tam RAG akışı (Extract → Retrieve → Augment)
+- `analyzeSentiment(text, ticketId?)` - RAG-enhanced sentiment analizi
+- `detectPriority(text, sentiment, ticketId?, ragContext?)` - DATA-DRIVEN priority
+- `analyzeTicket(text, ticketId?)` - Tek çağrıda RAG-enhanced analiz
+- `generateReply(params)` - FACTUAL yanıt önerisi (no hallucination)
+- `processTicketWithRAG(params)` - All-in-one RAG workflow
+- `healthCheck()` - API bağlantı testi
+- `ragMetadata` - Her response'ta RAG debugging bilgisi
+
+**RAG Pipeline Akışı:**
+```typescript
+// 1. Execute RAG pipeline
+const ragContext = await executeRAGPipeline(customerMessage);
+
+// 2. Use RAG context in AI calls
+const result = await analyzeTicket(customerMessage, ticketId);
+
+// result.ragMetadata:
+// {
+//   entitiesExtracted: { orderIds: ['ORD-99999'], ... },
+//   ordersRetrieved: 1,
+//   contextInjected: true,
+//   priorityOverridden: true  // Sentiment was overridden by system data!
+// }
+```
+
+**Kullanım:** ai-actions.ts server actions tarafından çağrılır
+
+**Neden Oluşturuldu:** AI logic'i modüler ve test edilebilir tutmak, RAG integration
+
+---
+
+#### `lib/ai/cost-tracker.ts`
+**Ne İş Yapar:** Token kullanım ve maliyet takibi.
+
+**İçerik:**
+- `OPENAI_PRICING` - Model başına fiyatlandırma ($/1M token)
+- `AIUsageTracker` - Singleton tracker class
+- `startTracking(operation)` - İstek başlangıcı
+- `endTracking(id, promptTokens, completionTokens)` - İstek sonu
+- `getStats()` - İstatistikler (toplam token, maliyet, ortalama latency)
+- `estimateTokens(text)` - Yaklaşık token sayısı hesaplama
+- `formatCost(cost)` - Para formatı
+
+**Kullanım:** AI servisleri her çağrıda kullanım takibi yapar
+
+**Neden Oluşturuldu:** API maliyetlerini izlemek, optimizasyon fırsatlarını görmek
+
+---
+
+#### `lib/ai/index.ts` (UPDATED)
+**Ne İş Yapar:** AI modülü merkezi export dosyası - RAG modülleri dahil.
+
+**İçerik:**
+- OpenAI client exports
+- Prompt template exports (RAG-enhanced)
+- AI service exports (RAG-integrated)
+- Cost tracking exports
+- **NEW:** Entity Extractor exports
+- **NEW:** Order Service exports
+- **NEW:** RAG Context Builder exports
+
+**Kullanım:** 
+```typescript
+// Import all AI functionality from single entry point
+import { 
+  analyzeTicket,           // RAG-enhanced analysis
+  executeRAGPipeline,      // Manual RAG control
+  extractEntities,         // NER module
+  lookupOrder,             // Mock database
+  buildRAGContext,         // Context builder
+} from '@/lib/ai';
+```
+
+**Neden Oluşturuldu:** Clean imports, barrel pattern, RAG module organization
+
+---
+
+### **11.6. AI API ROUTES**
+
+#### `app/api/ai/stream/route.ts` (UPDATED with RAG)
+**Ne İş Yapar:** Streaming AI yanıt API endpoint'i - RAG pipeline entegrasyonu.
+
+**İçerik:**
+- **POST handler (RAG-Enhanced):**
+  - Step 1: Entity Extraction (`extractEntities()`)
+  - Step 2: Order Lookup (`lookupOrder()`)
+  - Step 3: Context Building (`buildRAGContext()`)
+  - Step 4: Prompt Injection (RAG context → AI)
+  - Step 5: Streaming Response (`streamText()` with Vercel AI SDK)
+- **RAG Metadata Logging:** Her request'te hangi verilerin kullanıldığını loglar
+- Token tracking ve maliyet hesaplama
+- Error handling ve detailed logging
+- GET handler: Health check
+
+**RAG Pipeline Flow:**
+```typescript
+// 1. Extract entities from customer message
+const extractionResult = extractEntities(messageText);
+
+// 2. Lookup orders from database (mock)
+let ragContext = null;
+if (extractionResult.hasOrderReferences) {
+  const orderData = await lookupOrder(extractionResult.primaryOrderId);
+  ragContext = buildRAGContext(extractionResult, orderData, messageText);
+}
+
+// 3. Inject RAG context into prompt
+const prompt = getReplyGenerationPrompt({
+  customerMessage: messageText,
+  sentiment,
+  priority,
+  ragContext  // ← This adds system data to prompt
+});
+
+// 4. Stream AI response
+const result = await streamText({
+  model: openaiProvider(AI_MODELS.PRIMARY),
+  messages: [{ role: 'user', content: prompt }],
+});
+```
+
+**Kullanım:** `useAIReply` hook tarafından çağrılır
+
+**Neden Oluşturuldu:** Gerçek zamanlı AI yanıt streaming (daha iyi UX) + RAG entegrasyonu (factual responses)
+
+---
+
 ### **11. REACT HOOKS**
 
-#### `hooks/useTickets.ts`
-**Ne İş Yapar:** Ticket listesini fetch eden custom hook.
+#### `hooks/useTickets.ts` (UPDATED with Realtime & Auto-Analyze)
+**Ne İş Yapar:** Ticket listesini fetch eden custom hook - Real-time updates ve auto-analyze desteği.
 
 **İçerik:**
 - `useState` ile tickets, loading, error state'leri
 - `useEffect` ile API fetch
 - `refetch()` fonksiyonu
 - Filter params desteği
+- **NEW: Real-time Subscription** (Supabase Realtime)
+  - Mail tablosundaki INSERT/UPDATE olaylarını dinler
+  - Yeni ticket geldiğinde otomatik refresh
+  - Fallback: Realtime başarısız olursa polling (5s interval)
+- **NEW: Smart Polling** (3s interval)
+  - Hash-based change detection (JSON.stringify comparison)
+  - Sadece data değiştiğinde state güncellenir
+  - Gereksiz re-render'ları önler
+- **NEW: Auto-Analyze Integration**
+  - `enableAutoAnalyze` flag ile otomatik analiz
+  - Null sentiment/priority olan ticket'ları otomatik analiz eder
+  - `autoAnalyzeNullTickets()` action çağrısı
+- **NEW: isInitialFetch flag**
+  - İlk yükleme sırasında loading state'i yönetir
+  - Polling sırasında loading göstermez (UX improvement)
 
-**Kullanım:** `const { tickets, loading } = useTickets({ limit: 50 })`
+**Kullanım:** 
+```typescript
+const { tickets, loading, error, refetch } = useTickets({ 
+  limit: 50,
+  autoRefresh: true,        // Enable 3-second polling
+  enableRealtime: false,    // Realtime subscription (unstable)
+  enableAutoAnalyze: true   // Auto-analyze null tickets
+});
+```
 
-**Neden Oluşturuldu:** Data fetching logic'i tekrar kullanmak
+**Neden Oluşturuldu:** Data fetching logic'i tekrar kullanmak, real-time updates, auto-analyze
 
 ---
 
@@ -670,6 +1023,26 @@ desk-ai/
 **Kullanım:** `const { stats, loading } = useDashboardStats()`
 
 **Neden Oluşturuldu:** Dashboard data fetching logic
+
+---
+
+#### `hooks/useAIReply.ts`
+**Ne İş Yapar:** AI streaming yanıt için custom hook.
+
+**İçerik:**
+- `useState` ile reply, loading, error state'leri
+- `streamReply(params)` - Streaming API çağrısı
+- Real-time text accumulation
+- Abort controller ile iptal desteği
+- `clearReply()` - State temizleme
+
+**Kullanım:** 
+```typescript
+const { reply, isStreaming, error, streamReply } = useAIReply(ticketId)
+await streamReply({ customerMessage, sentiment, priority })
+```
+
+**Neden Oluşturuldu:** AI yanıtını real-time göstermek (typewriter effect)
 
 ---
 
@@ -699,10 +1072,18 @@ desk-ai/
 - `STATUS_CONFIG` - Status'lara göre label, variant, color
 - `SENTIMENT_CONFIG` - Sentiment'lara göre emoji, label, color
 - `PRIORITY_CONFIG` - Priority'lere göre label, variant, color
+- **NEW: `REFRESH_INTERVAL`** - Polling interval süresi (3000ms = 3 saniye)
 
-**Kullanım:** Component'lerde config lookup: `STATUS_CONFIG[ticket.status]`
+**Kullanım:** 
+```typescript
+// Config lookup
+const statusConfig = STATUS_CONFIG[ticket.status]
 
-**Neden Oluşturuldu:** Tek yerden config yönetimi, tutarlılık
+// Polling interval
+const interval = setInterval(fetchTickets, REFRESH_INTERVAL)
+```
+
+**Neden Oluşturuldu:** Tek yerden config yönetimi, tutarlılık, polling interval kontrolü
 
 ---
 
@@ -738,6 +1119,48 @@ desk-ai/
 **Kullanım:** `npm run inspect:db` komutu ile
 
 **Neden Oluşturuldu:** Database data formatını debug etmek
+
+---
+
+#### `scripts/bulk-analyze.ts` (NEW)
+**Ne İş Yapar:** 100 mevcut mail'i toplu olarak AI ile analiz eden script.
+
+**İçerik:**
+- Tüm unanalyzed ticket'ları çeker (null sentiment/priority)
+- Batch processing (5 ticket aynı anda)
+- Her batch arasında 2 saniye bekleme (rate limit)
+- GPT-4o-mini ile sentiment/priority analizi
+- Maliyet tahmini (100 ticket ~$0.0045)
+- Progress reporting (1/100, 2/100, ...)
+- Başarı/hata istatistikleri
+
+**Kullanım:** `npm run analyze:bulk` komutu ile
+
+**Neden Oluşturuldu:** Mevcut 100 mail'i tek seferde analiz etmek (one-time operation)
+
+---
+
+#### `actions/auto-analyze-actions.ts` (NEW)
+**Ne İş Yapar:** Null sentiment/priority olan ticket'ları otomatik analiz eden Server Action.
+
+**İçerik:**
+- `autoAnalyzeNullTickets()` - Ana fonksiyon
+- Supabase'den null ticket'ları çeker
+- Her ticket için `analyzeTicket()` AI servisi çağrır
+- Database'i günceller (sentiment, priority)
+- Success/error count döner
+- Error handling ve logging
+
+**Kullanım:**
+```typescript
+'use client'
+import { autoAnalyzeNullTickets } from '@/actions/auto-analyze-actions'
+
+const result = await autoAnalyzeNullTickets()
+console.log(`Analyzed: ${result.analyzed}, Failed: ${result.failed}`)
+```
+
+**Neden Oluşturuldu:** Yeni ticket'ları otomatik analiz etmek (real-time operation)
 
 ---
 
@@ -857,6 +1280,75 @@ if (filters.status) {
 
 ---
 
+### **4. React Hydration Mismatch (Radix UI)**
+**Sorun:** Header.tsx'te Radix UI components (DropdownMenu) server/client'te farklı ID'ler üretiyordu.
+
+**Çözüm:** Client-side mounting check:
+```typescript
+const [mounted, setMounted] = useState(false)
+
+useEffect(() => {
+  setMounted(true)
+}, [])
+
+if (!mounted) return <div>Loading...</div>
+```
+
+**Ek Çözüm:** `suppressHydrationWarning` attribute eklendi.
+
+---
+
+### **5. Polling ile Gereksiz Re-render'lar**
+**Sorun:** 3 saniyede bir polling yapılırken, her seferinde state güncelleniyor ve sayfa yanıp sönüyordu.
+
+**Çözüm:** Hash-based change detection:
+```typescript
+const lastFetchRef = useRef<string>('')
+
+// Create hash of data
+const dataHash = JSON.stringify(newTickets.map((t: Ticket) => ({
+  id: t.id,
+  status: t.status,
+  ai_sentiment: t.ai_sentiment,
+  // ... other fields
+})))
+
+// Only update if hash changed
+if (dataHash !== lastFetchRef.current) {
+  setTickets(newTickets)
+  lastFetchRef.current = dataHash
+}
+```
+
+---
+
+### **6. Initial Loading State Stuck**
+**Sorun:** Sayfa ilk açıldığında loading state asla kapanmıyordu, ticketlar görünmüyordu.
+
+**Çözüm:** `isInitialFetch` flag ile loading kontrolü:
+```typescript
+const isInitialFetch = lastFetchRef.current === ''
+
+// Always set loading false on initial fetch
+if (isInitialFetch) {
+  setLoading(true)
+  // ... fetch data
+  setLoading(false)  // Always turn off after first fetch
+}
+```
+
+---
+
+### **7. TypeScript Implicit Any Type**
+**Sorun:** `newTickets.map(t => ...)` callback'te `t` parametresi implicit `any` type'a sahipti.
+
+**Çözüm:** Explicit type annotation:
+```typescript
+newTickets.map((t: Ticket) => ({ ... }))
+```
+
+---
+
 ## 📊 Dosya İstatistikleri
 
 | Kategori | Dosya Sayısı |
@@ -866,35 +1358,58 @@ if (filters.status) {
 | Dashboard Components | 3 |
 | Ticket Components | 2 |
 | UI Components | 10 |
-| Hooks | 2 |
-| Actions | 2 |
+| Hooks | 3 |
+| Actions | 3 *(+1: auto-analyze-actions.ts)* |
 | Database | 2 |
-| Types | 1 |
+| AI Module | 8 *(+3: entity-extractor.ts, order-service.ts, rag-context.ts)* |
+| API Routes (AI) | 1 |
+| Types | 2 *(+1: database.ts)* |
 | Config | 1 |
 | Utils | 1 |
-| Scripts | 1 |
-| **TOPLAM** | **31** |
+| Scripts | 3 *(+1: bulk-analyze.ts)* |
+| **TOPLAM** | **45** *(+5 yeni dosya)*|
 
 ---
 
 ## 🚀 Gelecek Eklemeler
 
-### **Phase 3: AI Integration + Realtime**
-- [ ] OpenAI GPT-4o entegrasyonu (`lib/openai.ts`)
-- [ ] Gerçek AI reply generation
-- [ ] Sentiment/priority analizi otomasyonu
-- [ ] Supabase Realtime subscription (`hooks/useRealtimeTickets.ts`)
+### **Phase 3: AI Integration ✅ TAMAMLANDI**
+- [x] OpenAI GPT-4o/4o-mini entegrasyonu (`lib/ai/`)
+- [x] Gerçek AI reply generation
+- [x] Sentiment/priority analizi otomasyonu
+- [x] Streaming responses (Vercel AI SDK)
+- [x] Token kullanım ve maliyet takibi
+- [x] Rate limiting (p-limit)
+- [x] **RAG Architecture Implementation**
+  - [x] Entity Extractor (NER module)
+  - [x] Order Service (Mock database layer)
+  - [x] RAG Context Builder (Prompt injection)
+  - [x] RAG-enhanced prompts (Data-driven priority)
+  - [x] Full RAG pipeline in streaming API
+- [x] **Auto-Analyze System**
+  - [x] Bulk analyze script (100 mails)
+  - [x] Auto-analyze action (null tickets)
+  - [x] Integration with useTickets hook
+- [x] **Real-time Updates**
+  - [x] Supabase Realtime subscription attempt (unstable)
+  - [x] Polling fallback (3-second interval)
+  - [x] Smart hash-based change detection
+  - [x] Prevent unnecessary re-renders
+  - [x] Initial loading state fix
 
-### **Phase 4: CRUD Forms**
+### **Phase 4: CRUD Forms & Database Fixes**
+- [x] Database schema alignment (updated_at removal)
 - [ ] Yeni ticket oluşturma modal (`components/tickets/CreateTicketDialog.tsx`)
 - [ ] Ticket düzenleme modal (`components/tickets/EditTicketDialog.tsx`)
 - [ ] Form validation (Zod)
+- [ ] Supabase Realtime RLS policy fixes (WebSocket errors)
 
 ### **Phase 5: Advanced Features**
 - [ ] Ticket assignment (kullanıcılara atama)
 - [ ] Email integration (gelen mailleri otomatik ticket yap)
 - [ ] Export to CSV
 - [ ] Dark mode toggle
+- [ ] Replace mock order-service.ts with real Supabase Orders table
 
 ### **Phase 6: Deployment**
 - [ ] Vercel deployment
@@ -912,6 +1427,6 @@ if (filters.status) {
 
 ---
 
-**Son Güncelleme:** 11 Aralık 2025  
+**Son Güncelleme:** 14 Aralık 2025  
 **Güncelleyen:** GitHub Copilot  
-**Versiyon:** 1.0.0
+**Versiyon:** 3.0.0 (Phase 3 AI Integration Complete + RAG Architecture + Auto-Analyze + Real-time Updates)

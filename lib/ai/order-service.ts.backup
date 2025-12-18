@@ -1,0 +1,602 @@
+/**
+ * Order Service Module (Mock Database Layer)
+ * 
+ * Simulates a real database service for order data retrieval.
+ * This represents the "Retrieval" part of the RAG architecture.
+ * 
+ * In production, this would connect to Supabase to fetch real order data.
+ * For now, it provides realistic mock data for demonstration purposes.
+ * 
+ * Architecture Note:
+ * - This layer abstracts database operations from the AI service
+ * - Easy to swap mock implementation with real Supabase queries
+ * - Maintains consistent interface regardless of data source
+ * 
+ * @module lib/ai/order-service
+ */
+
+import { z } from 'zod';
+
+// ============================================================================
+// TYPE DEFINITIONS
+// ============================================================================
+
+/**
+ * Possible order statuses in the logistics system
+ */
+export type OrderStatus = 
+  | 'PENDING'           // Order placed, not yet processed
+  | 'PROCESSING'        // Being prepared for shipment
+  | 'SHIPPED'           // Handed to carrier
+  | 'IN_TRANSIT'        // On the way to destination
+  | 'OUT_FOR_DELIVERY'  // With local courier for delivery
+  | 'DELIVERED'         // Successfully delivered
+  | 'DELAYED'           // Shipment delayed
+  | 'LOST'              // Package lost in transit
+  | 'RETURNED'          // Returned to sender
+  | 'CANCELLED';        // Order cancelled
+
+/**
+ * Delivery urgency classification
+ */
+export type DeliveryUrgency = 'STANDARD' | 'EXPRESS' | 'SAME_DAY' | 'NEXT_DAY';
+
+/**
+ * Shipment event in tracking history
+ */
+export interface ShipmentEvent {
+  timestamp: Date;
+  status: string;
+  location: string;
+  description: string;
+}
+
+/**
+ * Complete order data structure
+ */
+export interface OrderData {
+  // Identifiers
+  orderId: string;
+  trackingNumber: string | null;
+  
+  // Status Information
+  status: OrderStatus;
+  statusDescription: string;
+  lastStatusUpdate: Date;
+  
+  // Customer Information
+  customerName: string;
+  customerEmail: string;
+  deliveryAddress: string;
+  
+  // Timing Information
+  orderDate: Date;
+  estimatedDelivery: Date | null;
+  actualDelivery: Date | null;
+  
+  // Delay Information (if applicable)
+  isDelayed: boolean;
+  delayDays: number;
+  delayReason: string | null;
+  
+  // Shipment Details
+  carrier: string;
+  urgency: DeliveryUrgency;
+  packageCount: number;
+  
+  // Tracking History
+  trackingHistory: ShipmentEvent[];
+  
+  // Financial
+  orderTotal: number;
+  currency: string;
+  
+  // Metadata
+  lastRetrievedAt: Date;
+  dataSource: 'MOCK' | 'SUPABASE' | 'CACHE';
+}
+
+/**
+ * Result of an order lookup operation
+ */
+export interface OrderLookupResult {
+  success: boolean;
+  order: OrderData | null;
+  error: string | null;
+  lookupTimeMs: number;
+}
+
+/**
+ * Summary of order status for quick reference
+ */
+export interface OrderStatusSummary {
+  orderId: string;
+  status: OrderStatus;
+  isProblematic: boolean;
+  problemSeverity: 'NONE' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  summaryText: string;
+  actionRequired: boolean;
+  suggestedAction: string | null;
+}
+
+// ============================================================================
+// MOCK DATA GENERATION
+// ============================================================================
+
+/**
+ * Mock order database - simulates real Supabase data
+ * In production, replace with actual database queries
+ */
+const MOCK_ORDERS: Record<string, Partial<OrderData>> = {
+  'ORD-12345': {
+    orderId: 'ORD-12345',
+    trackingNumber: 'TR123456789TR',
+    status: 'IN_TRANSIT',
+    statusDescription: 'Paketiniz yolda, Ankara dağıtım merkezinde',
+    customerName: 'Ahmet Yılmaz',
+    customerEmail: 'ahmet@example.com',
+    deliveryAddress: 'Atatürk Cad. No:123, Çankaya, Ankara',
+    orderDate: new Date('2024-12-08'),
+    estimatedDelivery: new Date('2024-12-13'),
+    actualDelivery: null,
+    isDelayed: false,
+    delayDays: 0,
+    delayReason: null,
+    carrier: 'Nova Kargo',
+    urgency: 'STANDARD',
+    packageCount: 1,
+    orderTotal: 499.99,
+    currency: 'TRY',
+    trackingHistory: [
+      { timestamp: new Date('2024-12-08T10:00:00'), status: 'ORDER_PLACED', location: 'Online', description: 'Sipariş alındı' },
+      { timestamp: new Date('2024-12-09T14:30:00'), status: 'PROCESSING', location: 'İstanbul Merkez', description: 'Paketleniyor' },
+      { timestamp: new Date('2024-12-10T09:15:00'), status: 'SHIPPED', location: 'İstanbul Merkez', description: 'Kargoya verildi' },
+      { timestamp: new Date('2024-12-11T16:45:00'), status: 'IN_TRANSIT', location: 'Ankara Dağıtım', description: 'Transfer merkezinde' },
+    ],
+  },
+  'ORD-99999': {
+    orderId: 'ORD-99999',
+    trackingNumber: 'TR999888777TR',
+    status: 'LOST',
+    statusDescription: 'Paket kayıp - Araştırma devam ediyor',
+    customerName: 'Mehmet Demir',
+    customerEmail: 'mehmet@example.com',
+    deliveryAddress: 'İstiklal Cad. No:456, Beyoğlu, İstanbul',
+    orderDate: new Date('2024-12-01'),
+    estimatedDelivery: new Date('2024-12-05'),
+    actualDelivery: null,
+    isDelayed: true,
+    delayDays: 8,
+    delayReason: 'Paket transfer sırasında kayboldu',
+    carrier: 'Nova Kargo',
+    urgency: 'EXPRESS',
+    packageCount: 2,
+    orderTotal: 1299.00,
+    currency: 'TRY',
+    trackingHistory: [
+      { timestamp: new Date('2024-12-01T11:00:00'), status: 'ORDER_PLACED', location: 'Online', description: 'Sipariş alındı' },
+      { timestamp: new Date('2024-12-02T08:00:00'), status: 'SHIPPED', location: 'İzmir Merkez', description: 'Kargoya verildi' },
+      { timestamp: new Date('2024-12-03T22:00:00'), status: 'IN_TRANSIT', location: 'Ankara Hub', description: 'Transfer merkezinde' },
+      { timestamp: new Date('2024-12-05T10:00:00'), status: 'INVESTIGATION', location: 'Bilinmiyor', description: 'Paket bulunamadı, araştırılıyor' },
+    ],
+  },
+  'ORD-55555': {
+    orderId: 'ORD-55555',
+    trackingNumber: 'TR555444333TR',
+    status: 'DELAYED',
+    statusDescription: 'Teslimat gecikti - Hava koşulları nedeniyle',
+    customerName: 'Ayşe Kaya',
+    customerEmail: 'ayse@example.com',
+    deliveryAddress: 'Cumhuriyet Mah. No:789, Kadıköy, İstanbul',
+    orderDate: new Date('2024-12-05'),
+    estimatedDelivery: new Date('2024-12-09'),
+    actualDelivery: null,
+    isDelayed: true,
+    delayDays: 4,
+    delayReason: 'Şiddetli kar yağışı nedeniyle ulaşım aksadı',
+    carrier: 'Nova Kargo',
+    urgency: 'NEXT_DAY',
+    packageCount: 1,
+    orderTotal: 799.50,
+    currency: 'TRY',
+    trackingHistory: [
+      { timestamp: new Date('2024-12-05T15:00:00'), status: 'ORDER_PLACED', location: 'Online', description: 'Sipariş alındı' },
+      { timestamp: new Date('2024-12-06T09:00:00'), status: 'SHIPPED', location: 'İstanbul Anadolu', description: 'Kargoya verildi' },
+      { timestamp: new Date('2024-12-07T14:00:00'), status: 'IN_TRANSIT', location: 'Bolu', description: 'Yolda' },
+      { timestamp: new Date('2024-12-08T08:00:00'), status: 'DELAYED', location: 'Bolu', description: 'Kar nedeniyle bekleniyor' },
+    ],
+  },
+  'ORD-11111': {
+    orderId: 'ORD-11111',
+    trackingNumber: 'TR111222333TR',
+    status: 'DELIVERED',
+    statusDescription: 'Başarıyla teslim edildi',
+    customerName: 'Fatma Şen',
+    customerEmail: 'fatma@example.com',
+    deliveryAddress: 'Barış Mah. No:321, Karşıyaka, İzmir',
+    orderDate: new Date('2024-12-06'),
+    estimatedDelivery: new Date('2024-12-10'),
+    actualDelivery: new Date('2024-12-09T14:30:00'),
+    isDelayed: false,
+    delayDays: 0,
+    delayReason: null,
+    carrier: 'Nova Kargo',
+    urgency: 'STANDARD',
+    packageCount: 3,
+    orderTotal: 2150.00,
+    currency: 'TRY',
+    trackingHistory: [
+      { timestamp: new Date('2024-12-06T10:00:00'), status: 'ORDER_PLACED', location: 'Online', description: 'Sipariş alındı' },
+      { timestamp: new Date('2024-12-07T11:00:00'), status: 'SHIPPED', location: 'Ankara Merkez', description: 'Kargoya verildi' },
+      { timestamp: new Date('2024-12-08T18:00:00'), status: 'IN_TRANSIT', location: 'İzmir Hub', description: 'Şehir içi dağıtımda' },
+      { timestamp: new Date('2024-12-09T09:00:00'), status: 'OUT_FOR_DELIVERY', location: 'Karşıyaka', description: 'Dağıtıma çıktı' },
+      { timestamp: new Date('2024-12-09T14:30:00'), status: 'DELIVERED', location: 'Karşıyaka', description: 'Teslim edildi' },
+    ],
+  },
+  'ORD-77777': {
+    orderId: 'ORD-77777',
+    trackingNumber: 'TR777666555TR',
+    status: 'OUT_FOR_DELIVERY',
+    statusDescription: 'Bugün teslim edilecek',
+    customerName: 'Ali Veli',
+    customerEmail: 'ali@example.com',
+    deliveryAddress: 'Güneş Sok. No:15, Bornova, İzmir',
+    orderDate: new Date('2024-12-11'),
+    estimatedDelivery: new Date('2024-12-13'),
+    actualDelivery: null,
+    isDelayed: false,
+    delayDays: 0,
+    delayReason: null,
+    carrier: 'Nova Kargo',
+    urgency: 'SAME_DAY',
+    packageCount: 1,
+    orderTotal: 350.00,
+    currency: 'TRY',
+    trackingHistory: [
+      { timestamp: new Date('2024-12-11T08:00:00'), status: 'ORDER_PLACED', location: 'Online', description: 'Sipariş alındı' },
+      { timestamp: new Date('2024-12-11T10:00:00'), status: 'PROCESSING', location: 'İzmir Merkez', description: 'Hazırlanıyor' },
+      { timestamp: new Date('2024-12-11T12:00:00'), status: 'SHIPPED', location: 'İzmir Merkez', description: 'Kargoya verildi' },
+      { timestamp: new Date('2024-12-13T08:30:00'), status: 'OUT_FOR_DELIVERY', location: 'Bornova', description: 'Dağıtıma çıktı' },
+    ],
+  },
+};
+
+/**
+ * Generate dynamic mock order for unknown IDs
+ * Simulates realistic random order data
+ */
+function generateDynamicMockOrder(orderId: string): OrderData {
+  const statuses: OrderStatus[] = ['IN_TRANSIT', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY'];
+  const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+  const orderDate = new Date();
+  orderDate.setDate(orderDate.getDate() - Math.floor(Math.random() * 7));
+  
+  const estimatedDelivery = new Date(orderDate);
+  estimatedDelivery.setDate(estimatedDelivery.getDate() + 3 + Math.floor(Math.random() * 4));
+
+  return {
+    orderId,
+    trackingNumber: `TR${Math.random().toString().slice(2, 11)}TR`,
+    status: randomStatus,
+    statusDescription: getStatusDescription(randomStatus),
+    lastStatusUpdate: new Date(),
+    customerName: 'Değerli Müşteri',
+    customerEmail: 'customer@example.com',
+    deliveryAddress: 'Türkiye',
+    orderDate,
+    estimatedDelivery,
+    actualDelivery: null,
+    isDelayed: false,
+    delayDays: 0,
+    delayReason: null,
+    carrier: 'Nova Kargo',
+    urgency: 'STANDARD',
+    packageCount: 1,
+    trackingHistory: [
+      { timestamp: orderDate, status: 'ORDER_PLACED', location: 'Online', description: 'Sipariş alındı' },
+    ],
+    orderTotal: Math.floor(Math.random() * 1000) + 100,
+    currency: 'TRY',
+    lastRetrievedAt: new Date(),
+    dataSource: 'MOCK',
+  };
+}
+
+/**
+ * Get human-readable status description
+ */
+function getStatusDescription(status: OrderStatus): string {
+  const descriptions: Record<OrderStatus, string> = {
+    PENDING: 'Sipariş alındı, işleme alınmayı bekliyor',
+    PROCESSING: 'Siparişiniz hazırlanıyor',
+    SHIPPED: 'Paketiniz kargoya verildi',
+    IN_TRANSIT: 'Paketiniz yolda',
+    OUT_FOR_DELIVERY: 'Paketiniz bugün teslim edilecek',
+    DELIVERED: 'Paketiniz teslim edildi',
+    DELAYED: 'Teslimat gecikti',
+    LOST: 'Paket kayıp - araştırılıyor',
+    RETURNED: 'Paket iade edildi',
+    CANCELLED: 'Sipariş iptal edildi',
+  };
+  return descriptions[status] || 'Durum bilgisi mevcut değil';
+}
+
+// ============================================================================
+// CORE SERVICE FUNCTIONS
+// ============================================================================
+
+/**
+ * Look up an order by its ID
+ * 
+ * This is the primary "Retrieval" function in the RAG pipeline.
+ * In production, this would query Supabase.
+ * 
+ * @param orderId - The order ID to look up (normalized format)
+ * @returns OrderLookupResult with order data or error
+ * 
+ * @example
+ * const result = await lookupOrder("ORD-12345");
+ * if (result.success) {
+ *   console.log(result.order?.status); // "IN_TRANSIT"
+ * }
+ */
+export async function lookupOrder(orderId: string): Promise<OrderLookupResult> {
+  const startTime = performance.now();
+  
+  // Simulate network latency (50-200ms)
+  await new Promise(resolve => setTimeout(resolve, 50 + Math.random() * 150));
+  
+  try {
+    // Normalize order ID
+    const normalizedId = orderId.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    
+    // Check mock database
+    const mockOrder = MOCK_ORDERS[normalizedId];
+    
+    if (mockOrder) {
+      // Complete the mock order with calculated fields
+      const order: OrderData = {
+        ...mockOrder,
+        orderId: normalizedId,
+        trackingNumber: mockOrder.trackingNumber || null,
+        status: mockOrder.status || 'PROCESSING',
+        statusDescription: mockOrder.statusDescription || getStatusDescription(mockOrder.status || 'PROCESSING'),
+        lastStatusUpdate: new Date(),
+        customerName: mockOrder.customerName || 'Müşteri',
+        customerEmail: mockOrder.customerEmail || 'unknown@example.com',
+        deliveryAddress: mockOrder.deliveryAddress || 'Adres bilgisi mevcut değil',
+        orderDate: mockOrder.orderDate || new Date(),
+        estimatedDelivery: mockOrder.estimatedDelivery || null,
+        actualDelivery: mockOrder.actualDelivery || null,
+        isDelayed: mockOrder.isDelayed || false,
+        delayDays: mockOrder.delayDays || 0,
+        delayReason: mockOrder.delayReason || null,
+        carrier: mockOrder.carrier || 'Nova Kargo',
+        urgency: mockOrder.urgency || 'STANDARD',
+        packageCount: mockOrder.packageCount || 1,
+        trackingHistory: mockOrder.trackingHistory || [],
+        orderTotal: mockOrder.orderTotal || 0,
+        currency: mockOrder.currency || 'TRY',
+        lastRetrievedAt: new Date(),
+        dataSource: 'MOCK',
+      };
+
+      return {
+        success: true,
+        order,
+        error: null,
+        lookupTimeMs: performance.now() - startTime,
+      };
+    }
+    
+    // Generate dynamic mock for unknown orders (simulates "found in DB")
+    // In production, this would return null for unknown orders
+    const dynamicOrder = generateDynamicMockOrder(normalizedId);
+    
+    return {
+      success: true,
+      order: dynamicOrder,
+      error: null,
+      lookupTimeMs: performance.now() - startTime,
+    };
+    
+  } catch (error: any) {
+    return {
+      success: false,
+      order: null,
+      error: error.message || 'Failed to lookup order',
+      lookupTimeMs: performance.now() - startTime,
+    };
+  }
+}
+
+/**
+ * Look up multiple orders at once
+ * 
+ * @param orderIds - Array of order IDs to look up
+ * @returns Map of order ID to lookup result
+ */
+export async function lookupOrders(orderIds: string[]): Promise<Map<string, OrderLookupResult>> {
+  const results = new Map<string, OrderLookupResult>();
+  
+  // Process in parallel with Promise.all
+  const lookups = await Promise.all(
+    orderIds.map(async (id) => ({
+      id,
+      result: await lookupOrder(id),
+    }))
+  );
+  
+  for (const { id, result } of lookups) {
+    results.set(id, result);
+  }
+  
+  return results;
+}
+
+/**
+ * Get a summary of order status with problem severity
+ * 
+ * This is used for priority detection - even polite messages
+ * about LOST or heavily DELAYED orders should be escalated.
+ * 
+ * @param order - The order data to analyze
+ * @returns OrderStatusSummary with severity classification
+ */
+export function getOrderStatusSummary(order: OrderData): OrderStatusSummary {
+  let isProblematic = false;
+  let problemSeverity: OrderStatusSummary['problemSeverity'] = 'NONE';
+  let summaryText = '';
+  let actionRequired = false;
+  let suggestedAction: string | null = null;
+
+  // Analyze status and delays
+  switch (order.status) {
+    case 'LOST':
+      isProblematic = true;
+      problemSeverity = 'CRITICAL';
+      summaryText = 'Paket kayıp durumunda. Acil müdahale gerekiyor.';
+      actionRequired = true;
+      suggestedAction = 'Müşteriye hemen bilgi verin ve iade/yeniden gönderim süreci başlatın.';
+      break;
+      
+    case 'DELAYED':
+      isProblematic = true;
+      if (order.delayDays >= 7) {
+        problemSeverity = 'CRITICAL';
+        summaryText = `Teslimat ${order.delayDays} gün gecikti. Kritik durum.`;
+        actionRequired = true;
+        suggestedAction = 'Öncelikli araştırma başlatın ve müşteriyi bilgilendirin.';
+      } else if (order.delayDays >= 3) {
+        problemSeverity = 'HIGH';
+        summaryText = `Teslimat ${order.delayDays} gün gecikti.`;
+        actionRequired = true;
+        suggestedAction = 'Gecikme nedenini araştırın ve tahmini teslimat tarihi güncelleyin.';
+      } else {
+        problemSeverity = 'MEDIUM';
+        summaryText = `Teslimat ${order.delayDays} gün gecikti. Takip ediliyor.`;
+        actionRequired = false;
+        suggestedAction = 'Durumu takip edin.';
+      }
+      break;
+      
+    case 'RETURNED':
+      isProblematic = true;
+      problemSeverity = 'HIGH';
+      summaryText = 'Paket iade edildi. Müşteri bilgilendirilmeli.';
+      actionRequired = true;
+      suggestedAction = 'İade nedenini belirleyin ve yeniden gönderim veya iade süreci başlatın.';
+      break;
+      
+    case 'CANCELLED':
+      isProblematic = false;
+      problemSeverity = 'LOW';
+      summaryText = 'Sipariş iptal edilmiş.';
+      actionRequired = false;
+      suggestedAction = null;
+      break;
+      
+    case 'DELIVERED':
+      isProblematic = false;
+      problemSeverity = 'NONE';
+      summaryText = 'Sipariş başarıyla teslim edildi.';
+      actionRequired = false;
+      suggestedAction = null;
+      break;
+      
+    case 'OUT_FOR_DELIVERY':
+      isProblematic = false;
+      problemSeverity = 'NONE';
+      summaryText = 'Paket dağıtıma çıktı, bugün teslim edilecek.';
+      actionRequired = false;
+      suggestedAction = null;
+      break;
+      
+    case 'IN_TRANSIT':
+      // Check if it's taking longer than expected
+      if (order.estimatedDelivery && new Date() > order.estimatedDelivery) {
+        isProblematic = true;
+        problemSeverity = 'MEDIUM';
+        summaryText = 'Paket yolda ama tahmini teslim tarihi geçti.';
+        actionRequired = false;
+        suggestedAction = 'Durum güncellemesi alın.';
+      } else {
+        isProblematic = false;
+        problemSeverity = 'NONE';
+        summaryText = 'Paket normal şekilde yolda.';
+        actionRequired = false;
+        suggestedAction = null;
+      }
+      break;
+      
+    default:
+      isProblematic = false;
+      problemSeverity = 'NONE';
+      summaryText = `Sipariş durumu: ${order.statusDescription}`;
+      actionRequired = false;
+      suggestedAction = null;
+  }
+
+  return {
+    orderId: order.orderId,
+    status: order.status,
+    isProblematic,
+    problemSeverity,
+    summaryText,
+    actionRequired,
+    suggestedAction,
+  };
+}
+
+// ============================================================================
+// VALIDATION SCHEMAS
+// ============================================================================
+
+export const OrderStatusSchema = z.enum([
+  'PENDING', 'PROCESSING', 'SHIPPED', 'IN_TRANSIT', 
+  'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'LOST', 
+  'RETURNED', 'CANCELLED'
+]);
+
+export const OrderDataSchema = z.object({
+  orderId: z.string(),
+  trackingNumber: z.string().nullable(),
+  status: OrderStatusSchema,
+  statusDescription: z.string(),
+  lastStatusUpdate: z.date(),
+  customerName: z.string(),
+  isDelayed: z.boolean(),
+  delayDays: z.number(),
+  delayReason: z.string().nullable(),
+});
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+/**
+ * Format order data for logging
+ */
+export function formatOrderSummary(order: OrderData): string {
+  const lines = [
+    `📦 Order Summary: ${order.orderId}`,
+    `├─ Status: ${order.status} (${order.statusDescription})`,
+    `├─ Tracking: ${order.trackingNumber || 'N/A'}`,
+    `├─ Customer: ${order.customerName}`,
+    `├─ Delayed: ${order.isDelayed ? `Yes (${order.delayDays} days)` : 'No'}`,
+    `├─ Estimated Delivery: ${order.estimatedDelivery?.toLocaleDateString('tr-TR') || 'N/A'}`,
+    `└─ Data Source: ${order.dataSource}`,
+  ];
+  return lines.join('\n');
+}
+
+/**
+ * Check if an order requires urgent attention
+ */
+export function isUrgentOrder(order: OrderData): boolean {
+  return (
+    order.status === 'LOST' ||
+    (order.status === 'DELAYED' && order.delayDays >= 5) ||
+    (order.isDelayed && order.urgency === 'SAME_DAY')
+  );
+}

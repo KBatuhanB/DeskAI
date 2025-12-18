@@ -2,7 +2,7 @@
  * Ticket Detail Page
  * 
  * Detailed view of a single ticket with AI reply assistant.
- * Features full message view, status management, and AI-powered responses.
+ * Features full message view, status management, and AI-powered streaming responses.
  * 
  * @page /dashboard/tickets/[id]
  */
@@ -22,6 +22,9 @@ import {
   Loader2,
   Copy,
   RefreshCw,
+  Sparkles,
+  Zap,
+  DollarSign,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -39,20 +42,54 @@ import { Ticket, TicketStatus } from "@/types/ticket"
 import { SENTIMENT_CONFIG, STATUS_CONFIG, PRIORITY_CONFIG } from "@/config/constants"
 import { formatDate } from "@/lib/utils"
 import { updateTicketAction } from "@/actions/ticket-actions"
-import { generateAIReplyAction } from "@/actions/ai-actions"
+import { generateAIReplyAction, analyzeTicketFullAction } from "@/actions/ai-actions"
+import { useAIReply } from "@/hooks/useAIReply"
 
 export default function TicketDetailPage() {
   const params = useParams()
   const router = useRouter()
   const ticketId = params.id as string
 
+  // Validate ticketId
+  React.useEffect(() => {
+    if (!ticketId || ticketId === 'undefined') {
+      console.error('[TicketDetail] Invalid ticket ID:', ticketId)
+      router.push('/dashboard/tickets')
+    }
+  }, [ticketId, router])
+
   // State
   const [ticket, setTicket] = React.useState<Ticket | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [aiReply, setAiReply] = React.useState("")
-  const [generatingReply, setGeneratingReply] = React.useState(false)
   const [savingStatus, setSavingStatus] = React.useState(false)
+  const [analyzing, setAnalyzing] = React.useState(false)
+  const [aiUsage, setAiUsage] = React.useState<{ cost: number; latencyMs: number } | null>(null)
+
+  // Streaming AI Reply Hook
+  const {
+    reply: streamingReply,
+    isStreaming,
+    isLoading: generatingReply,
+    error: aiError,
+    generateReply: triggerStreamingReply,
+    setReply: setStreamingReply,
+  } = useAIReply({
+    ticketId,
+    customerMessage: ticket?.message_text || '',
+    customerName: ticket?.customer_name || 'Müşterimiz',
+    sentiment: ticket?.ai_sentiment || 'neutral',
+    priority: ticket?.ai_priority || 'normal',
+    ticketStatus: ticket?.status || 'open',
+  })
+
+  // Sync streaming reply to local state
+  React.useEffect(() => {
+    if (streamingReply) {
+      setAiReply(streamingReply)
+    }
+  }, [streamingReply])
 
   // Fetch ticket on mount
   React.useEffect(() => {
@@ -96,23 +133,31 @@ export default function TicketDetailPage() {
     }
   }
 
-  // Generate AI reply
+  // Generate AI reply with streaming
   const handleGenerateReply = async () => {
+    if (!ticket) return
+    await triggerStreamingReply()
+  }
+
+  // Analyze ticket with AI (sentiment + priority)
+  const handleAnalyzeTicket = async () => {
     if (!ticket) return
 
     try {
-      setGeneratingReply(true)
-      const response = await generateAIReplyAction(ticket.id, ticket.message_text, ticket.ai_sentiment)
+      setAnalyzing(true)
+      const response = await analyzeTicketFullAction(ticket.id, ticket.message_text)
       if (response.success && response.data) {
-        setAiReply(response.data.reply)
-        
-        // Save the reply to the ticket
-        await updateTicketAction(ticket.id, { ai_suggested_reply: response.data.reply })
+        // Update local ticket state with new analysis
+        setTicket({
+          ...ticket,
+          ai_sentiment: response.data.sentiment,
+          ai_priority: response.data.priority,
+        })
       }
     } catch (err) {
-      console.error("Failed to generate AI reply:", err)
+      console.error("Failed to analyze ticket:", err)
     } finally {
-      setGeneratingReply(false)
+      setAnalyzing(false)
     }
   }
 
@@ -265,41 +310,84 @@ export default function TicketDetailPage() {
         {/* AI Reply Assistant Card */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Bot className="w-5 h-5 text-primary" />
-              AI Reply Assistant
+            <CardTitle className="text-lg flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bot className="w-5 h-5 text-primary" />
+                AI Reply Assistant
+              </div>
+              {isStreaming && (
+                <Badge variant="secondary" className="animate-pulse">
+                  <Sparkles className="w-3 h-3 mr-1" />
+                  Streaming...
+                </Badge>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* AI Analysis Button */}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAnalyzeTicket}
+                disabled={analyzing}
+                className="flex-1"
+              >
+                {analyzing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    Re-analyze Sentiment & Priority
+                  </>
+                )}
+              </Button>
+            </div>
+
             {/* AI Suggested Reply */}
             <div>
               <label className="text-sm font-medium mb-2 block">
                 Suggested Reply
+                {isStreaming && (
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    (streaming in real-time...)
+                  </span>
+                )}
               </label>
               <Textarea
                 value={aiReply}
                 onChange={(e) => setAiReply(e.target.value)}
                 placeholder="Click 'Generate Reply' to get an AI-powered response..."
-                className="min-h-[200px]"
+                className={`min-h-[200px] ${isStreaming ? 'border-primary' : ''}`}
               />
             </div>
+
+            {/* AI Error */}
+            {aiError && (
+              <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <p className="text-xs text-destructive">{aiError}</p>
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className="flex gap-2">
               <Button
                 onClick={handleGenerateReply}
-                disabled={generatingReply}
+                disabled={generatingReply || isStreaming}
                 className="flex-1"
               >
-                {generatingReply ? (
+                {generatingReply || isStreaming ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating...
+                    {isStreaming ? 'Streaming...' : 'Generating...'}
                   </>
                 ) : (
                   <>
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Generate Reply
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Generate AI Reply
                   </>
                 )}
               </Button>
@@ -316,8 +404,8 @@ export default function TicketDetailPage() {
             {/* AI Info */}
             <div className="p-3 bg-primary/5 rounded-lg border border-primary/10">
               <p className="text-xs text-muted-foreground">
-                💡 AI replies are generated based on customer sentiment and message context. 
-                Always review and personalize before sending.
+                💡 AI replies are generated using GPT-4o based on customer sentiment and message context. 
+                Responses stream in real-time. Always review and personalize before sending.
               </p>
             </div>
           </CardContent>

@@ -19,6 +19,8 @@ import { costTracker } from '@/lib/ai/cost-tracker';
 import { extractEntities } from '@/lib/ai/entity-extractor';
 import { lookupOrder } from '@/lib/ai/order-service';
 import { buildRAGContext } from '@/lib/ai/rag-context';
+import { analyzeQueryIntent } from '@/lib/ai/vector/hybrid-router';
+import { semanticSearch } from '@/lib/ai/vector/semantic-search';
 
 export const runtime = 'edge';
 export const maxDuration = 30;
@@ -82,7 +84,7 @@ Nova Lojistik Müşteri Hizmetleri`;
     }
 
     // =========================================================================
-    // RAG PIPELINE: Extract entities and lookup order data
+    // HYBRID RAG PIPELINE: Structured + Semantic Search
     // =========================================================================
     
     // Step 1: Extract entities (order IDs, tracking numbers) from message
@@ -108,10 +110,43 @@ Nova Lojistik Müşteri Hizmetleri`;
       }
     }
 
-    // Step 3: Build RAG context with retrieved data
+    // Step 3: Route query to detect intent
+    const routingResult = analyzeQueryIntent(customerMessage);
+    console.log(`[Hybrid Router] Intent: ${routingResult.intent}, Confidence: ${routingResult.confidence.toFixed(2)}`);
+
+    // Step 4: Semantic search for policy/knowledge base queries
+    let semanticContext = '';
+    if (routingResult.includeVectorSearch) {
+      try {
+        const searchResult = await semanticSearch(
+          customerMessage,
+          routingResult.intent,
+          { applyBrandMasking: true }
+        );
+        
+        if (searchResult?.results?.length > 0) {
+          // Use .text property (AssembledContext interface)
+          semanticContext = searchResult.context?.text || '';
+          console.log(`[Semantic Search] Found ${searchResult.results.length} results in ${searchResult.latencyMs}ms`);
+          console.log(`[Semantic Search] Top similarity: ${(searchResult.results[0].similarity * 100).toFixed(1)}%`);
+          console.log(`[Semantic Search] Context tokens: ${searchResult.context?.totalTokens || 0}`);
+          console.log(`[Semantic Search] Context length: ${semanticContext.length} chars`);
+        } else {
+          console.log(`[Semantic Search] No relevant results found`);
+        }
+      } catch (error) {
+        console.error(`[Semantic Search] Error:`, error);
+        // Continue without semantic context
+        semanticContext = '';
+      }
+    }
+
+    // Step 5: Build RAG context with retrieved data
     const ragContext = buildRAGContext(extractionResult, orderData, customerMessage);
     console.log(`[RAG] Context built:`, {
       hasSystemData: ragContext.hasSystemData,
+      hasSemanticContext: (semanticContext || '').length > 0,
+      semanticContextPreview: semanticContext ? semanticContext.substring(0, 150) + '...' : 'EMPTY',
       dataSources: ragContext.metadata.dataSourcesUsed,
     });
 
@@ -123,7 +158,7 @@ Nova Lojistik Müşteri Hizmetleri`;
     const trackingId = costTracker.startTracking('gpt-4o', 'reply', ticketId);
     const startTime = Date.now();
 
-    // Generate the prompt WITH RAG context
+    // Generate the prompt WITH RAG context AND semantic search results
     const userPrompt = getReplyGenerationPrompt(
       {
         customerMessage,
@@ -132,7 +167,8 @@ Nova Lojistik Müşteri Hizmetleri`;
         priority: priority || 'normal',
         ticketStatus: ticketStatus || 'open',
       },
-      ragContext  // Now passing RAG context!
+      ragContext,  // Structured data (orders)
+      semanticContext  // Semantic search results (policies, knowledge base)
     );
 
     // Stream the response using Vercel AI SDK

@@ -12,12 +12,12 @@
 import { useState, useCallback } from 'react';
 
 interface UseAIReplyOptions {
-  ticketId: string;
-  customerMessage: string;
-  customerName: string;
-  sentiment: string;
-  priority: string;
-  ticketStatus: string;
+  ticketId?: string;
+  customerMessage?: string;
+  customerName?: string;
+  sentiment?: string;
+  priority?: string;
+  ticketStatus?: string;
 }
 
 interface UseAIReplyReturn {
@@ -33,13 +33,31 @@ interface UseAIReplyReturn {
 /**
  * Hook for streaming AI reply generation
  */
-export function useAIReply(options: UseAIReplyOptions): UseAIReplyReturn {
+export function useAIReply(options?: UseAIReplyOptions): UseAIReplyReturn {
   const [reply, setReply] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
 
+  // Destructure with defaults to avoid undefined errors
+  const {
+    ticketId = '',
+    customerMessage = '',
+    customerName = 'Customer',
+    sentiment = 'neutral',
+    priority = 'normal',
+    ticketStatus = 'open',
+  } = options || {};
+
   const generateReply = useCallback(async () => {
+    // Validate required fields before making request
+    const trimmedMessage = (customerMessage || '').trim();
+    if (!trimmedMessage) {
+      console.warn('[useAIReply] No customer message provided');
+      setError('No customer message available');
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
     setReply('');
@@ -50,12 +68,12 @@ export function useAIReply(options: UseAIReplyOptions): UseAIReplyReturn {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ticketId: options.ticketId,
-          customerMessage: options.customerMessage,
-          customerName: options.customerName,
-          sentiment: options.sentiment,
-          priority: options.priority,
-          ticketStatus: options.ticketStatus,
+          ticketId: ticketId || '',
+          customerMessage: trimmedMessage,
+          customerName: customerName || 'Customer',
+          sentiment: sentiment || 'neutral',
+          priority: priority || 'normal',
+          ticketStatus: ticketStatus || 'open',
         }),
       });
 
@@ -103,7 +121,7 @@ export function useAIReply(options: UseAIReplyOptions): UseAIReplyReturn {
     } finally {
       setIsLoading(false);
     }
-  }, [options]);
+  }, [ticketId, customerMessage, customerName, sentiment, priority, ticketStatus]);
 
   const clearReply = useCallback(() => {
     setReply('');

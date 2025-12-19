@@ -375,8 +375,8 @@ export default function TicketDetailPage() {
             {/* Action Buttons */}
             <div className="flex gap-2">
               <Button
-                onClick={handleGenerateReply}
-                disabled={generatingReply || isStreaming}
+                onClick={triggerStreamingReply}
+                disabled={generatingReply || isStreaming || !ticket || !ticket.message_text}
                 className="flex-1"
               >
                 {generatingReply || isStreaming ? (

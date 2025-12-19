@@ -1,23 +1,41 @@
 /**
- * AI Service Layer with RAG (Retrieval-Augmented Generation)
+ * AI Service Layer with Hybrid RAG (Retrieval-Augmented Generation)
  * 
- * Core AI functions for DeskAI system implementing full RAG pipeline:
+ * Core AI functions for DeskAI system implementing HYBRID RAG pipeline:
+ * - Structured RAG: Entity extraction → Order lookup → SQL data
+ * - Semantic RAG: Intent analysis → Vector search → Knowledge base
  * 
- * RAG ARCHITECTURE:
- * ┌─────────────────────────────────────────────────────────────────┐
- * │                    RAG Pipeline Flow                            │
- * ├─────────────────────────────────────────────────────────────────┤
- * │  1. EXTRACT   → Entity Extractor identifies Order IDs          │
- * │  2. RETRIEVE  → Order Service fetches data from database       │
- * │  3. AUGMENT   → RAG Context Builder creates prompt injection   │
- * │  4. GENERATE  → AI receives enriched prompt with real data     │
- * └─────────────────────────────────────────────────────────────────┘
+ * HYBRID RAG ARCHITECTURE:
+ * ┌─────────────────────────────────────────────────────────────────────┐
+ * │                    HYBRID RAG Pipeline Flow                         │
+ * ├─────────────────────────────────────────────────────────────────────┤
+ * │  [Customer Message]                                                │
+ * │         ↓                                                          │
+ * │  [Intent Analysis + Entity Extraction]                             │
+ * │         ↓                                                          │
+ * │  ┌─────────────────────────────────────────────────────────────┐   │
+ * │  │              ROUTING DECISION                               │   │
+ * │  │  ┌──────────────────┐  ┌──────────────────┐                │   │
+ * │  │  │ STRUCTURED PATH  │  │  SEMANTIC PATH   │                │   │
+ * │  │  │ (Order/Tracking) │  │  (Knowledge)     │                │   │
+ * │  │  │ → SQL/Entity     │  │  → Vector Search │                │   │
+ * │  │  └────────┬─────────┘  └────────┬─────────┘                │   │
+ * │  │           ↓                     ↓                          │   │
+ * │  │  [Order Data]            [Policy/Pricing]                  │   │
+ * │  └───────────────────────────────────────────────────────────┘   │
+ * │         ↓                                                          │
+ * │  [Context Merge + Brand Masking]                                   │
+ * │         ↓                                                          │
+ * │  [AI Response Generation with Hybrid Context]                      │
+ * └─────────────────────────────────────────────────────────────────────┘
  * 
  * Key Features:
  * - Data-driven priority detection (system data overrides sentiment)
  * - Factual reply generation (no hallucination)
  * - Entity extraction from customer messages
- * - Mock database integration (simulating production Supabase)
+ * - Semantic search for policy/pricing questions
+ * - Brand masking (FedEx → NovaLogistics)
+ * - Intent-aware routing between structured and semantic sources
  * 
  * @module lib/ai/services
  */
@@ -37,8 +55,14 @@ import {
   getReplyGenerationPrompt,
   getCombinedAnalysisPrompt,
   getRAGSystemMessage,
+  getHybridRAGReplyPrompt,
+  getKnowledgeRAGReplyPrompt,
+  getComplexQueryPrompt,
+  getHybridRAGSystemMessage,
+  buildMinimalContext,
   SYSTEM_PROMPT_SENTIMENT,
   SYSTEM_PROMPT_REPLY,
+  SYSTEM_PROMPT_HYBRID_RAG,
   type SentimentAnalysisResult,
   type PriorityAnalysisResult,
   type CombinedAnalysisResult,
@@ -49,6 +73,21 @@ import { costTracker, estimateTokens } from './cost-tracker';
 import { extractEntities, type ExtractionResult } from './entity-extractor';
 import { lookupOrder, type OrderData } from './order-service';
 import { buildRAGContext, type RAGContext, type EntityContext } from './rag-context';
+
+// Hybrid RAG Module Imports (Vector Search)
+import {
+  analyzeQueryIntent,
+  shouldUseStructuredSearch,
+  shouldUseSemanticSearch,
+  semanticSearch,
+  buildHybridContext,
+  applyBrandMasking,
+  DEFAULT_BRAND_CONFIG,
+  type QueryIntent,
+  type RoutingDecision,
+  type HybridRAGContext,
+  type SemanticSearchResponse,
+} from './vector';
 
 // ============================================================================
 // ZOD SCHEMAS FOR RESPONSE VALIDATION
@@ -100,6 +139,15 @@ export interface AIServiceResponse<T> {
     contextInjected: boolean;
     priorityOverridden: boolean;
   };
+  // Hybrid RAG metadata
+  hybridMetadata?: {
+    intent: QueryIntent;
+    routingDecision: RoutingDecision;
+    usedStructuredSearch: boolean;
+    usedSemanticSearch: boolean;
+    semanticResultCount: number;
+    brandMaskingApplied: boolean;
+  };
 }
 
 // ============================================================================
@@ -146,6 +194,94 @@ export async function executeRAGPipeline(
   const ragContext = buildRAGContext(extractionResult, orderData, customerMessage);
   
   return ragContext;
+}
+
+// ============================================================================
+// HYBRID RAG PIPELINE (Structured + Semantic)
+// ============================================================================
+
+/**
+ * Execute the HYBRID RAG pipeline combining structured and semantic search
+ * 
+ * This is the enhanced RAG implementation that:
+ * 1. Analyzes query intent (tracking, policy, pricing, etc.)
+ * 2. Routes to appropriate data sources
+ * 3. For structured queries: Entity extraction + Order lookup
+ * 4. For semantic queries: Vector search in knowledge base
+ * 5. Merges context from both sources when needed
+ * 6. Applies brand masking to all retrieved content
+ * 
+ * @param customerMessage - The customer's message to process
+ * @returns Hybrid RAG context with structured and semantic data
+ * 
+ * @example
+ * ```ts
+ * const hybridContext = await executeHybridRAGPipeline(
+ *   "Where is order ORD-12345 and what's your return policy?"
+ * );
+ * // hybridContext.structuredData = { orderInfo: {...} }
+ * // hybridContext.semanticData = { results: [...], context: {...} }
+ * ```
+ */
+export async function executeHybridRAGPipeline(
+  customerMessage: string
+): Promise<{
+  hybridContext: HybridRAGContext;
+  routingDecision: RoutingDecision;
+  structuredRAGContext: RAGContext;
+}> {
+  // Step 1: ANALYZE - Determine query intent and routing
+  const routingDecision = analyzeQueryIntent(customerMessage);
+  
+  // Step 2: Execute STRUCTURED pipeline if needed (orders, tracking)
+  let structuredRAGContext = await executeRAGPipeline(customerMessage);
+  let structuredData: any = null;
+  
+  if (shouldUseStructuredSearch(routingDecision)) {
+    // Structured data is already in RAG context
+    if (structuredRAGContext.hasSystemData) {
+      structuredData = {
+        orderInfo: structuredRAGContext.orderContext,
+        customerInfo: structuredRAGContext.orderContext?.customerInfo || null,
+        trackingHistory: [], // Would be populated from tracking service if available
+      };
+    }
+  }
+  
+  // Step 3: Execute SEMANTIC pipeline if needed (policies, pricing, procedures)
+  let semanticResponse: SemanticSearchResponse | null = null;
+  
+  if (shouldUseSemanticSearch(routingDecision)) {
+    try {
+      semanticResponse = await semanticSearch(
+        customerMessage,
+        routingDecision.intent,
+        {
+          applyBrandMasking: true,
+          rerank: true,
+          includeAdjacentChunks: routingDecision.intent === 'POLICY_INQUIRY',
+        }
+      );
+    } catch (error) {
+      console.warn('[HybridRAG] Semantic search failed, continuing with structured only:', error);
+    }
+  }
+  
+  // Step 4: BUILD - Merge contexts
+  const hybridContext = buildHybridContext(
+    semanticResponse,
+    structuredData || {},
+    routingDecision.intent
+  );
+  
+  // Update query in context
+  hybridContext.query = customerMessage;
+  
+  return {
+    hybridContext,
+    routingDecision,
+    structuredRAGContext,
+  };
 }
 
 // ============================================================================
@@ -524,8 +660,240 @@ export async function generateReply(params: {
 }
 
 // ============================================================================
-// FULL RAG WORKFLOW (All-in-One)
+// HYBRID RAG-ENHANCED REPLY GENERATION
 // ============================================================================
+
+/**
+ * Generate AI-powered reply using HYBRID RAG (structured + semantic)
+ * 
+ * This is the enhanced reply generation that:
+ * - Uses order data for tracking/status questions
+ * - Uses knowledge base for policy/pricing questions
+ * - Combines both for complex multi-intent queries
+ * - Applies brand masking to all content
+ * 
+ * @param params - Reply generation parameters
+ * @returns Generated reply with brand masking and hybrid context
+ */
+export async function generateHybridReply(params: {
+  customerMessage: string;
+  customerName: string;
+  sentiment: string;
+  priority: string;
+  ticketStatus: string;
+  ticketId?: string;
+}): Promise<AIServiceResponse<string>> {
+  try {
+    validateOpenAIConfig();
+
+    if (costTracker.isDailyLimitExceeded()) {
+      return {
+        success: false,
+        error: 'Daily API cost limit exceeded. Please try again tomorrow.',
+      };
+    }
+
+    // Execute HYBRID RAG pipeline
+    const { hybridContext, routingDecision, structuredRAGContext } = 
+      await executeHybridRAGPipeline(params.customerMessage);
+    
+    const trackingId = costTracker.startTracking('gpt-4o', 'reply', params.ticketId); // Using 'reply' for hybrid replies
+
+    // Determine which prompt template to use based on routing
+    let prompt: string;
+    let systemMessage: string;
+    
+    const hasStructured = hybridContext.structuredData && 
+      (hybridContext.structuredData.orderInfo || (hybridContext.structuredData.trackingHistory?.length ?? 0) > 0);
+    const hasSemantic = hybridContext.semanticData && 
+      hybridContext.semanticData.results.length > 0;
+
+    if (hasStructured && hasSemantic) {
+      // BOTH sources - use hybrid prompt
+      prompt = getHybridRAGReplyPrompt(
+        {
+          customerMessage: params.customerMessage,
+          customerName: params.customerName,
+          sentiment: params.sentiment,
+          priority: params.priority,
+          intent: routingDecision.intent,
+        },
+        hybridContext
+      );
+      systemMessage = getHybridRAGSystemMessage(
+        routingDecision.intent,
+        true,
+        true
+      );
+    } else if (hasSemantic) {
+      // SEMANTIC only - policy/pricing/procedure question
+      const sources = hybridContext.semanticData!.context.sources.map(s => ({
+        documentName: s.documentName,
+        sectionName: s.sectionName,
+      }));
+      prompt = getKnowledgeRAGReplyPrompt(
+        {
+          customerMessage: params.customerMessage,
+          customerName: params.customerName,
+          intent: routingDecision.intent,
+        },
+        hybridContext.semanticData!.context.text,
+        sources
+      );
+      systemMessage = getHybridRAGSystemMessage(
+        routingDecision.intent,
+        false,
+        true
+      );
+    } else {
+      // STRUCTURED only or NO context - use original approach
+      prompt = getReplyGenerationPrompt(params, structuredRAGContext);
+      systemMessage = getRAGSystemMessage('reply', structuredRAGContext);
+    }
+
+    const response = await rateLimiter(async () => {
+      return openai.chat.completions.create({
+        model: AI_MODELS.PRIMARY,
+        messages: [
+          { role: 'system', content: systemMessage },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.7,
+        max_tokens: 400,
+      });
+    });
+
+    let content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error('Empty response from OpenAI');
+    }
+
+    // CRITICAL: Apply brand masking to the final response
+    content = applyBrandMasking(content.trim(), DEFAULT_BRAND_CONFIG);
+
+    const usage = costTracker.endTracking(
+      trackingId,
+      response.usage?.prompt_tokens || 0,
+      response.usage?.completion_tokens || 0,
+      true
+    );
+
+    return {
+      success: true,
+      data: content,
+      usage: usage ? {
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        cost: usage.cost,
+        latencyMs: usage.latencyMs,
+      } : undefined,
+      ragMetadata: {
+        entitiesExtracted: structuredRAGContext.extractedEntities,
+        ordersRetrieved: structuredRAGContext.orderContext ? 1 : 0,
+        contextInjected: structuredRAGContext.hasSystemData || (hasSemantic ?? false),
+        priorityOverridden: structuredRAGContext.priorityRecommendation.overridesSentiment,
+      },
+      hybridMetadata: {
+        intent: routingDecision.intent,
+        routingDecision,
+        usedStructuredSearch: shouldUseStructuredSearch(routingDecision),
+        usedSemanticSearch: shouldUseSemanticSearch(routingDecision),
+        semanticResultCount: hybridContext.semanticData?.results.length || 0,
+        brandMaskingApplied: true,
+      },
+    };
+  } catch (error) {
+    console.error('[generateHybridReply] Error:', error);
+    const parsedError = parseOpenAIError(error);
+
+    return {
+      success: false,
+      error: parsedError.message,
+    };
+  }
+}
+
+// ============================================================================
+// FULL HYBRID RAG WORKFLOW (All-in-One)
+// ============================================================================
+
+/**
+ * Complete HYBRID RAG-enhanced ticket processing workflow
+ * 
+ * This function provides the complete hybrid RAG pipeline in one call:
+ * 1. Analyze intent and route query
+ * 2. Extract entities from customer message
+ * 3. Retrieve order data (if applicable)
+ * 4. Search knowledge base (if applicable)
+ * 5. Merge contexts with brand masking
+ * 6. Analyze sentiment and priority
+ * 7. Generate reply with hybrid context
+ * 
+ * @param params - Workflow parameters
+ * @returns Complete analysis with hybrid context
+ */
+export async function processTicketWithHybridRAG(params: {
+  customerMessage: string;
+  customerName: string;
+  ticketId?: string;
+  ticketStatus?: string;
+  generateReplyFlag?: boolean;
+}): Promise<{
+  success: boolean;
+  analysis?: CombinedAnalysisResult;
+  reply?: string;
+  hybridContext?: HybridRAGContext;
+  routingDecision?: RoutingDecision;
+  error?: string;
+}> {
+  try {
+    // Step 1-4: Execute Hybrid RAG pipeline
+    const { hybridContext, routingDecision, structuredRAGContext } = 
+      await executeHybridRAGPipeline(params.customerMessage);
+    
+    // Step 5-6: Combined analysis (still uses structured RAG context)
+    const analysisResult = await analyzeTicket(params.customerMessage, params.ticketId);
+    
+    if (!analysisResult.success || !analysisResult.data) {
+      return {
+        success: false,
+        error: analysisResult.error,
+      };
+    }
+    
+    // Step 7: Optional hybrid reply generation
+    let reply: string | undefined;
+    
+    if (params.generateReplyFlag) {
+      const replyResult = await generateHybridReply({
+        customerMessage: params.customerMessage,
+        customerName: params.customerName,
+        sentiment: analysisResult.data.sentiment,
+        priority: analysisResult.data.priority,
+        ticketStatus: params.ticketStatus || 'open',
+        ticketId: params.ticketId,
+      });
+      
+      if (replyResult.success && replyResult.data) {
+        reply = replyResult.data;
+      }
+    }
+    
+    return {
+      success: true,
+      analysis: analysisResult.data,
+      reply,
+      hybridContext,
+      routingDecision,
+    };
+  } catch (error) {
+    console.error('[processTicketWithHybridRAG] Error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+}
 
 /**
  * Complete RAG-enhanced ticket processing workflow
@@ -537,6 +905,8 @@ export async function generateReply(params: {
  * 4. Analyze sentiment (based on tone)
  * 5. Detect priority (data-driven)
  * 6. Optionally generate reply (if requested)
+ * 
+ * NOTE: For hybrid RAG with semantic search, use processTicketWithHybridRAG()
  * 
  * @param params - Workflow parameters
  * @returns Complete analysis with optional reply

@@ -1,5 +1,6 @@
 {
     "workbench.tree.indent": 24,
     "workbench.tree.renderIndentGuides": "always",
-    "editor.guides.indentation": true
+    "editor.guides.indentation": true,
+    "chat.agent.maxRequests": 100
 }

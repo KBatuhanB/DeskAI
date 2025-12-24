@@ -155,6 +155,68 @@ const reader = response.body.getReader()
 
 ---
 
+### POST /api/ai/chat
+
+**Purpose:** AI Assistant chat with RAG integration
+
+**Request Body:**
+```json
+{
+  "message": "Where is order ORD-12345?",
+  "context": "support_assistant"
+}
+```
+
+**Response:** Server-Sent Events (SSE) with streaming text
+
+**Features:**
+- Entity extraction (finds order IDs automatically)
+- Order lookup from database
+- Semantic search in knowledge base
+- Streaming AI responses
+
+**Stream Format:**
+```
+data: {"type": "text", "content": "Your "}
+data: {"type": "text", "content": "order "}
+...
+data: {"type": "done"}
+```
+
+**RAG Pipeline:**
+1. Extract entities from message (order IDs, etc.)
+2. Lookup order data from database if order ID found
+3. Search knowledge base for relevant policies
+4. Build context with retrieved data
+5. Generate AI response with context
+6. Stream response to client
+
+**File:** `app/api/ai/chat/route.ts`
+
+**Usage:**
+```typescript
+const response = await fetch('/api/ai/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ 
+    message: "What is the status of order ORD-12345?",
+    context: "support_assistant"
+  })
+})
+
+// Read streaming response
+const reader = response.body.getReader()
+const decoder = new TextDecoder()
+
+while (true) {
+  const { done, value } = await reader.read()
+  if (done) break
+  console.log(decoder.decode(value))
+}
+```
+
+---
+
 ## Error Responses
 
 All endpoints return consistent error format:

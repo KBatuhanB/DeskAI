@@ -6,9 +6,10 @@
  * GET /api/stats
  */
 
-import { NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getDashboardStats } from '@/lib/db/queries';
-import { ApiResponse } from '@/types/api';
+import { successResponse, errorResponse } from '@/lib/utils/api-response';
+import { rateLimit, rateLimitPresets } from '@/lib/middleware/rate-limit';
 
 /**
  * GET /api/stats
@@ -22,26 +23,16 @@ import { ApiResponse } from '@/types/api';
  * - Sentiment breakdown
  * - Daily trend (last 7 days)
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    // Rate limiting
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.standard);
+    if (rateLimitResult) return rateLimitResult;
+
     const stats = await getDashboardStats();
 
-    const response: ApiResponse<typeof stats> = {
-      success: true,
-      data: stats,
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 200 });
-  } catch (error: any) {
-    console.error('[GET /api/stats] Error:', error);
-
-    const response: ApiResponse<null> = {
-      success: false,
-      error: error.message || 'Failed to fetch statistics',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 500 });
+    return successResponse(stats);
+  } catch (error) {
+    return errorResponse(error, 'GET /api/stats');
   }
 }

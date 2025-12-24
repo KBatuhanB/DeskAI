@@ -11,13 +11,86 @@
  */
 
 import { supabase, handleSupabaseError } from './supabase';
-import { Ticket, TicketStatus, CreateTicketDto, UpdateTicketDto } from '@/types/ticket';
+import { Ticket, TicketStatus, CreateTicketDto, UpdateTicketDto, SentimentType, PriorityLevel } from '@/types/ticket';
 import { Database } from '@/types/database';
 import { DashboardStats } from '@/types/api';
 
 type TicketRow = Database['public']['Tables']['Mail']['Row'];
 type TicketInsert = Database['public']['Tables']['Mail']['Insert'];
 type TicketUpdate = Database['public']['Tables']['Mail']['Update'];
+
+// ============================================================================
+// DATA NORMALIZATION UTILITIES
+// ============================================================================
+
+/**
+ * Valid status values (lowercase)
+ */
+const VALID_STATUSES: TicketStatus[] = ['open', 'in_progress', 'closed'];
+
+/**
+ * Valid sentiment values (lowercase)
+ */
+const VALID_SENTIMENTS: SentimentType[] = ['angry', 'neutral', 'satisfied', 'potential'];
+
+/**
+ * Valid priority values (lowercase)
+ */
+const VALID_PRIORITIES: PriorityLevel[] = ['urgent', 'high', 'normal', 'low'];
+
+/**
+ * Normalize status value to lowercase
+ * Handles inconsistent casing from database (e.g., 'Open' vs 'open')
+ * 
+ * @param status - Raw status from database
+ * @returns Normalized lowercase status or default 'open'
+ */
+function normalizeStatus(status: string | null | undefined): TicketStatus {
+  const normalized = (status || '').toLowerCase().trim() as TicketStatus;
+  return VALID_STATUSES.includes(normalized) ? normalized : 'open';
+}
+
+/**
+ * Normalize sentiment value to lowercase
+ * 
+ * @param sentiment - Raw sentiment from database
+ * @returns Normalized lowercase sentiment or default 'neutral'
+ */
+function normalizeSentiment(sentiment: string | null | undefined): SentimentType {
+  const normalized = (sentiment || '').toLowerCase().trim() as SentimentType;
+  return VALID_SENTIMENTS.includes(normalized) ? normalized : 'neutral';
+}
+
+/**
+ * Normalize priority value to lowercase
+ * 
+ * @param priority - Raw priority from database
+ * @returns Normalized lowercase priority or default 'normal'
+ */
+function normalizePriority(priority: string | null | undefined): PriorityLevel {
+  const normalized = (priority || '').toLowerCase().trim() as PriorityLevel;
+  return VALID_PRIORITIES.includes(normalized) ? normalized : 'normal';
+}
+
+/**
+ * Normalize a ticket row from database to consistent format
+ * Ensures all enum fields are lowercase for consistent comparison
+ * 
+ * @param row - Raw ticket row from Supabase
+ * @returns Normalized Ticket object
+ */
+function normalizeTicket(row: TicketRow): Ticket {
+  return {
+    ...row,
+    status: normalizeStatus(row.status),
+    ai_sentiment: normalizeSentiment(row.ai_sentiment),
+    ai_priority: normalizePriority(row.ai_priority),
+  };
+}
+
+// ============================================================================
+// QUERY FUNCTIONS
+// ============================================================================
 
 /**
  * Fetch all tickets with optional filtering
@@ -34,21 +107,25 @@ type TicketUpdate = Database['public']['Tables']['Mail']['Update'];
  */
 export async function getTickets(status?: TicketStatus, limit = 50): Promise<Ticket[]> {
   try {
-    let query = supabase
+    // Fetch all tickets first, then filter in memory for case-insensitive matching
+    const { data, error } = await supabase
       .from('Mail')
       .select('*')
-      .order('created_at', { ascending: false })
-      .limit(limit);
-
-    if (status) {
-      query = query.eq('status', status);
-    }
-
-    const { data, error } = await query;
+      .order('created_at', { ascending: false });
 
     if (error) throw new Error(handleSupabaseError(error));
     
-    return (data as TicketRow[]) || [];
+    // Normalize all tickets
+    let tickets = ((data as TicketRow[]) || []).map(normalizeTicket);
+
+    // Filter by status if provided (case-insensitive)
+    if (status) {
+      const normalizedStatus = status.toLowerCase() as TicketStatus;
+      tickets = tickets.filter(t => t.status === normalizedStatus);
+    }
+
+    // Apply limit
+    return tickets.slice(0, limit);
   } catch (error) {
     console.error('[getTickets] Error:', error);
     throw error;
@@ -73,7 +150,7 @@ export async function getTicketById(id: string): Promise<Ticket> {
     if (error) throw new Error(handleSupabaseError(error));
     if (!data) throw new Error('Ticket not found');
 
-    return data as Ticket;
+    return normalizeTicket(data as TicketRow);
   } catch (error) {
     console.error('[getTicketById] Error:', error);
     throw error;
@@ -194,7 +271,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
     if (error) throw new Error(handleSupabaseError(error));
 
-    const tickets = (allTickets as TicketRow[]) || [];
+    // Normalize all tickets for consistent comparisons
+    const tickets = ((allTickets as TicketRow[]) || []).map(normalizeTicket);
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -220,15 +298,20 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       return { date: dateStr, count };
     });
 
+    // All comparisons are now case-insensitive due to normalizeTicket
     const stats: DashboardStats = {
       total_tickets: tickets.length,
       open_tickets: tickets.filter(t => t.status === 'open').length,
       closed_today: tickets.filter(t => {
         const resolvedDate = t.resolved_at ? new Date(t.resolved_at) : null;
-        return resolvedDate && resolvedDate >= today;
+        return resolvedDate && resolvedDate >= today && t.status === 'closed';
       }).length,
-      urgent_tickets: tickets.filter(t => t.ai_priority === 'urgent' && t.status === 'open').length,
-      ai_resolved: tickets.filter(t => t.ai_suggested_reply && t.status === 'closed').length,
+      urgent_tickets: tickets.filter(t => 
+        t.ai_priority === 'urgent' && t.status === 'open'
+      ).length,
+      ai_resolved: tickets.filter(t => 
+        t.ai_suggested_reply && t.status === 'closed'
+      ).length,
       avg_response_time: 0, // TODO: Calculate from response timestamps
       sentiment_breakdown: sentimentBreakdown,
       daily_trend: dailyTrend,
@@ -240,3 +323,94 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     throw error;
   }
 }
+
+/**
+ * Order data interface for RAG context
+ */
+export interface OrderData {
+  order_id: string;
+  customer_name: string;
+  customer_email: string | null;
+  status: string;
+  tracking_number?: string | null;
+  estimated_delivery?: string | null;
+  carrier?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+/**
+ * Fetch order/ticket by order ID pattern
+ * 
+ * This searches for tickets that contain the order ID in their
+ * message_text or have a matching pattern.
+ * 
+ * @param orderId - Order ID to search for (e.g., "ORD-12345")
+ * @returns Order data if found, null otherwise
+ * 
+ * @example
+ * ```ts
+ * const order = await getOrderByOrderId('ORD-12345');
+ * if (order) {
+ *   console.log(order.status);
+ * }
+ * ```
+ */
+export async function getOrderByOrderId(orderId: string): Promise<OrderData | null> {
+  try {
+    // Normalize order ID format
+    const normalizedId = orderId.toUpperCase().trim();
+    
+    // Search in message_text for order references
+    const { data, error } = await supabase
+      .from('Mail')
+      .select('*')
+      .or(`message_text.ilike.%${normalizedId}%,customer_name.ilike.%${normalizedId}%`)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error) throw new Error(handleSupabaseError(error));
+    
+    if (!data || data.length === 0) {
+      return null;
+    }
+
+    const ticket = data[0] as TicketRow;
+    
+    // Map ticket to order data format
+    return {
+      order_id: normalizedId,
+      customer_name: ticket.customer_name,
+      customer_email: ticket.customer_email,
+      status: ticket.status,
+      tracking_number: extractTrackingFromMessage(ticket.message_text),
+      estimated_delivery: null, // Would need additional data source
+      carrier: 'Express', // Default carrier
+      created_at: ticket.created_at,
+      updated_at: ticket.resolved_at,
+    };
+  } catch (error) {
+    console.error('[getOrderByOrderId] Error:', error);
+    return null;
+  }
+}
+
+/**
+ * Extract tracking number from message text if present
+ */
+function extractTrackingFromMessage(text: string): string | null {
+  // Common tracking number patterns
+  const patterns = [
+    /\b([A-Z]{2}\d{9}[A-Z]{2})\b/i,  // International format
+    /\b(1Z[A-Z0-9]{16})\b/i,          // UPS-like format
+    /\b(\d{12,22})\b/,                 // Numeric tracking
+  ];
+  
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) return match[1];
+  }
+  
+  return null;
+}
+

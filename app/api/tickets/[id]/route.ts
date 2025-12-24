@@ -9,10 +9,19 @@
  * - DELETE /api/tickets/[id] - Delete ticket
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getTicketById, updateTicket, deleteTicket } from '@/lib/db/queries';
-import { UpdateTicketDto } from '@/types/ticket';
-import { ApiResponse } from '@/types/api';
+import { 
+  successResponse, 
+  notFoundResponse, 
+  errorResponse 
+} from '@/lib/utils/api-response';
+import { createLogger } from '@/lib/utils/logger';
+import { rateLimit, rateLimitPresets } from '@/lib/middleware/rate-limit';
+import { updateTicketSchema, validationSchemas } from '@/lib/utils/sanitize';
+import { NotFoundError } from '@/lib/utils/errors';
+
+const logger = createLogger('API:Tickets');
 
 /**
  * GET /api/tickets/[id]
@@ -23,27 +32,25 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Rate limiting
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.standard);
+    if (rateLimitResult) return rateLimitResult;
+
     const { id } = await params;
+    
+    // Validate ID format
+    validationSchemas.ticketId.parse(id);
+
     const ticket = await getTicketById(id);
 
-    const response: ApiResponse<typeof ticket> = {
-      success: true,
-      data: ticket,
-      timestamp: new Date().toISOString(),
-    };
+    if (!ticket) {
+      return notFoundResponse('Ticket', id);
+    }
 
-    return NextResponse.json(response, { status: 200 });
-  } catch (error: any) {
+    return successResponse(ticket);
+  } catch (error) {
     const { id } = await params;
-    console.error(`[GET /api/tickets/${id}] Error:`, error);
-
-    const response: ApiResponse<null> = {
-      success: false,
-      error: error.message || 'Ticket not found',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 404 });
+    return errorResponse(error, `GET /api/tickets/${id}`);
   }
 }
 
@@ -58,30 +65,32 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Rate limiting
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.standard);
+    if (rateLimitResult) return rateLimitResult;
+
     const { id } = await params;
-    const body: UpdateTicketDto = await request.json();
+    
+    // Validate ID format
+    validationSchemas.ticketId.parse(id);
 
-    const updatedTicket = await updateTicket(id, body);
+    const body = await request.json();
 
-    const response: ApiResponse<typeof updatedTicket> = {
-      success: true,
-      data: updatedTicket,
-      message: 'Ticket updated successfully',
-      timestamp: new Date().toISOString(),
-    };
+    // Validate update data
+    const validatedData = updateTicketSchema.parse(body);
 
-    return NextResponse.json(response, { status: 200 });
-  } catch (error: any) {
+    const updatedTicket = await updateTicket(id, validatedData);
+
+    if (!updatedTicket) {
+      throw new NotFoundError('Ticket', id);
+    }
+
+    logger.info('Ticket updated', { ticketId: id });
+
+    return successResponse(updatedTicket, 'Ticket updated successfully');
+  } catch (error) {
     const { id } = await params;
-    console.error(`[PUT /api/tickets/${id}] Error:`, error);
-
-    const response: ApiResponse<null> = {
-      success: false,
-      error: error.message || 'Failed to update ticket',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 500 });
+    return errorResponse(error, `PUT /api/tickets/${id}`);
   }
 }
 
@@ -94,26 +103,22 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Rate limiting
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.strict);
+    if (rateLimitResult) return rateLimitResult;
+
     const { id } = await params;
+    
+    // Validate ID format
+    validationSchemas.ticketId.parse(id);
+
     await deleteTicket(id);
 
-    const response: ApiResponse<null> = {
-      success: true,
-      message: 'Ticket deleted successfully',
-      timestamp: new Date().toISOString(),
-    };
+    logger.info('Ticket deleted', { ticketId: id });
 
-    return NextResponse.json(response, { status: 200 });
-  } catch (error: any) {
+    return successResponse(null, 'Ticket deleted successfully');
+  } catch (error) {
     const { id } = await params;
-    console.error(`[DELETE /api/tickets/${id}] Error:`, error);
-
-    const response: ApiResponse<null> = {
-      success: false,
-      error: error.message || 'Failed to delete ticket',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 500 });
+    return errorResponse(error, `DELETE /api/tickets/${id}`);
   }
 }

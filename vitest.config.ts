@@ -14,8 +14,15 @@ import path from 'path';
 export default defineConfig({
   plugins: [react()],
   test: {
-    // Test environment
-    environment: 'node',
+    // Test environment - use jsdom for React hook tests
+    environment: 'jsdom',
+    
+    // Environment options
+    environmentOptions: {
+      jsdom: {
+        resources: 'usable',
+      },
+    },
     
     // Global test setup
     globals: true,

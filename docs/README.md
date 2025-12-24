@@ -23,16 +23,27 @@ Understand how the system is built and how data flows.
 ### ✨ Features
 Deep dive into specific features and how they work.
 
+#### Dashboard Features
+- [Analytics](./features/analytics.md) - Detailed analytics page with metrics and charts
+- [AI Assistant](./features/ai-assistant.md) - AI-powered chat assistant with RAG
+
 #### AI Integration
 - [Overview](./features/ai-integration/overview.md) - What AI does in DeskAI
 - [RAG Pipeline](./features/ai-integration/rag-pipeline.md) - How we use real data with AI
 - [Prompt Engineering](./features/ai-integration/prompt-engineering.md) - How we talk to AI
+- [Chat Memory](./features/chat-memory.md) - Conversation memory system (20 message limit)
 
 #### Hybrid RAG System
 - [Overview](./features/hybrid-rag/overview.md) - What Hybrid RAG means
 - [Intent Routing](./features/hybrid-rag/intent-routing.md) - How we decide which data to use
 - [Semantic Search](./features/hybrid-rag/semantic-search.md) - How vector search works
 - [Vector Store](./features/hybrid-rag/vector-store.md) - How we store and search embeddings
+
+#### Dashboard System
+- [Overview](./features/dashboard/overview.md) - Dashboard feature overview
+- [Charts](./features/dashboard/charts.md) - Chart components API
+- [Filters](./features/dashboard/filters.md) - Filter system documentation
+- [Export](./features/dashboard/export.md) - Export functionality
 
 #### Order Service
 - [Overview](./features/order-service/overview.md) - How we look up orders
@@ -51,6 +62,22 @@ Information about backend endpoints and actions.
 - [API Endpoints](./api/endpoints.md) - REST endpoints for data fetching
 - [Server Actions](./api/server-actions.md) - Next.js server actions for mutations
 
+### 📁 File Documentation
+Detailed documentation of every file in the project.
+
+- [File Index](./files/README.md) - Complete file documentation index
+- [Root Files](./files/root-files.md) - Configuration files (package.json, tsconfig, etc.)
+- [App Files](./files/app-files.md) - Next.js pages and layouts
+- [API Routes](./files/api-routes.md) - API endpoint files
+- [Components](./files/components.md) - All React components
+- [Library Files](./files/lib-files.md) - Core logic (AI, DB, utils)
+- [Hooks](./files/hooks.md) - Custom React hooks
+- [Types](./files/types.md) - TypeScript definitions
+- [Actions](./files/actions.md) - Server Actions
+- [Tests](./files/tests.md) - Test files
+- [Scripts](./files/scripts.md) - Utility scripts
+- [Database](./files/database.md) - Supabase migrations
+
 ---
 
 ## 🔍 Quick Links
@@ -58,11 +85,15 @@ Information about backend endpoints and actions.
 ### I want to...
 - **Understand the big picture** → Start with [Project Overview](./getting-started/project-overview.md)
 - **Learn how AI works** → Read [AI Integration Overview](./features/ai-integration/overview.md)
+- **Use the AI Assistant** → Check [AI Assistant](./features/ai-assistant.md)
+- **Learn Chat Memory** → See [Chat Memory System](./features/chat-memory.md)
+- **View Analytics** → See [Analytics Dashboard](./features/analytics.md)
 - **Understand RAG** → Check [RAG Pipeline](./features/ai-integration/rag-pipeline.md)
 - **Learn about Hybrid RAG** → Read [Hybrid RAG Overview](./features/hybrid-rag/overview.md)
 - **See how orders are fetched** → Check [Order Service](./features/order-service/overview.md)
 - **Find a specific component** → Browse [Components](./components/)
 - **Add a new API endpoint** → See [API Reference](./api/endpoints.md)
+- **Understand what a specific file does** → Check [File Documentation](./files/README.md)
 
 ---
 

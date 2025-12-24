@@ -122,3 +122,23 @@ export {
   type OrderContext,
   type EntityContext,
 } from './rag-context';
+// ============================================================================
+// Chat Memory System
+// ============================================================================
+export {
+  ChatMemoryManager,
+  createChatMemory,
+  estimateTokens as estimateMemoryTokens,
+  generateMessageId,
+  generateSessionId,
+  DEFAULT_MEMORY_CONFIG,
+  // Types
+  type MessageRole,
+  type MemoryMessage,
+  type MessageMetadata,
+  type ConversationSession,
+  type MemoryConfig,
+  type APIMessage,
+  type AddMessageResult,
+  type MemoryStats,
+} from './memory';

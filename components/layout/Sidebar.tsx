@@ -15,7 +15,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
+import NextLink from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
@@ -28,11 +28,25 @@ import {
   BarChart3,
   Bot,
 } from "lucide-react"
+
+// Type-safe Link wrapper to handle strict routing types
+const Link = NextLink as React.ComponentType<{
+  href: string
+  className?: string
+  title?: string
+  children: React.ReactNode
+}>
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
 // Navigation items configuration
-const navItems = [
+interface NavItem {
+  title: string
+  href: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+const navItems: NavItem[] = [
   {
     title: "Dashboard",
     href: "/dashboard",

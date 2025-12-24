@@ -8,11 +8,19 @@
  * - POST /api/tickets - Create a new ticket (auto-analyzes with AI)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getTickets, createTicket, updateTicket } from '@/lib/db/queries';
-import { CreateTicketDto } from '@/types/ticket';
-import { ApiResponse } from '@/types/api';
 import { analyzeTicket, isOpenAIConfigured } from '@/lib/ai';
+import { 
+  successResponse, 
+  createdResponse, 
+  errorResponse 
+} from '@/lib/utils/api-response';
+import { createLogger } from '@/lib/utils/logger';
+import { rateLimit, rateLimitPresets } from '@/lib/middleware/rate-limit';
+import { createTicketSchema, validationSchemas } from '@/lib/utils/sanitize';
+
+const logger = createLogger('API:Tickets');
 
 /**
  * GET /api/tickets
@@ -26,30 +34,29 @@ import { analyzeTicket, isOpenAIConfigured } from '@/lib/ai';
  */
 export async function GET(request: NextRequest) {
   try {
+    // Rate limiting
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.standard);
+    if (rateLimitResult) return rateLimitResult;
+
     const searchParams = request.nextUrl.searchParams;
-    const status = searchParams.get('status') as 'open' | 'in_progress' | 'closed' | null;
-    const limit = parseInt(searchParams.get('limit') || '50');
+    const statusParam = searchParams.get('status');
+    const limitParam = searchParams.get('limit');
 
-    const tickets = await getTickets(status || undefined, limit);
+    // Validate status if provided
+    const status = statusParam 
+      ? validationSchemas.ticketStatus.parse(statusParam)
+      : undefined;
+    
+    // Validate limit
+    const limit = validationSchemas.limit.parse(limitParam || '50');
 
-    const response: ApiResponse<typeof tickets> = {
-      success: true,
-      data: tickets,
-      message: `Retrieved ${tickets.length} tickets`,
-      timestamp: new Date().toISOString(),
-    };
+    const tickets = await getTickets(status, limit);
 
-    return NextResponse.json(response, { status: 200 });
-  } catch (error: any) {
-    console.error('[GET /api/tickets] Error:', error);
+    logger.debug('Tickets fetched', { count: tickets.length, status, limit });
 
-    const response: ApiResponse<null> = {
-      success: false,
-      error: error.message || 'Failed to fetch tickets',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 500 });
+    return successResponse(tickets, `Retrieved ${tickets.length} tickets`);
+  } catch (error) {
+    return errorResponse(error, 'GET /api/tickets');
   }
 }
 
@@ -67,46 +74,29 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const body: CreateTicketDto = await request.json();
+    // Rate limiting (stricter for creation)
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.strict);
+    if (rateLimitResult) return rateLimitResult;
 
-    // Validation
-    if (!body.customer_name || !body.message_text) {
-      const response: ApiResponse<null> = {
-        success: false,
-        error: 'Missing required fields: customer_name, message_text',
-        timestamp: new Date().toISOString(),
-      };
-      return NextResponse.json(response, { status: 400 });
-    }
+    const body = await request.json();
 
-    const newTicket = await createTicket(body);
+    // Validate and sanitize input
+    const validatedData = createTicketSchema.parse(body);
+
+    const newTicket = await createTicket(validatedData);
+
+    logger.info('Ticket created', { ticketId: newTicket.id });
 
     // Auto-analyze ticket with AI (non-blocking)
-    // This runs in the background to avoid slowing down ticket creation
     if (isOpenAIConfigured()) {
-      analyzeAndUpdateTicket(newTicket.id, body.message_text).catch((err) => {
-        console.error('[POST /api/tickets] Auto-analysis failed:', err);
+      analyzeAndUpdateTicket(newTicket.id, validatedData.message_text).catch((err) => {
+        logger.error('Auto-analysis failed', err, { ticketId: newTicket.id });
       });
     }
 
-    const response: ApiResponse<typeof newTicket> = {
-      success: true,
-      data: newTicket,
-      message: 'Ticket created successfully',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 201 });
-  } catch (error: any) {
-    console.error('[POST /api/tickets] Error:', error);
-
-    const response: ApiResponse<null> = {
-      success: false,
-      error: error.message || 'Failed to create ticket',
-      timestamp: new Date().toISOString(),
-    };
-
-    return NextResponse.json(response, { status: 500 });
+    return createdResponse(newTicket, 'Ticket created successfully');
+  } catch (error) {
+    return errorResponse(error, 'POST /api/tickets');
   }
 }
 
@@ -116,19 +106,13 @@ export async function POST(request: NextRequest) {
 
 /**
  * Analyze ticket with AI and update database
- * 
- * This function runs asynchronously after ticket creation.
- * It performs sentiment and priority analysis, then updates the ticket.
- * 
- * @param ticketId - The ticket ID to analyze
- * @param messageText - The customer message text
  */
 async function analyzeAndUpdateTicket(
   ticketId: string,
   messageText: string
 ): Promise<void> {
   try {
-    console.log(`[Auto-Analysis] Starting analysis for ticket ${ticketId}`);
+    logger.debug('Starting auto-analysis', { ticketId });
     
     const result = await analyzeTicket(messageText, ticketId);
     
@@ -138,15 +122,16 @@ async function analyzeAndUpdateTicket(
         ai_priority: result.data.priority,
       });
       
-      console.log(
-        `[Auto-Analysis] Ticket ${ticketId} analyzed: ` +
-        `sentiment=${result.data.sentiment}, priority=${result.data.priority}`
-      );
+      logger.info('Auto-analysis completed', {
+        ticketId,
+        sentiment: result.data.sentiment,
+        priority: result.data.priority,
+      });
     } else {
-      console.error(`[Auto-Analysis] Analysis failed for ticket ${ticketId}:`, result.error);
+      logger.warn('Auto-analysis returned no data', { ticketId, error: result.error });
     }
   } catch (error) {
-    console.error(`[Auto-Analysis] Error analyzing ticket ${ticketId}:`, error);
+    logger.error('Auto-analysis error', error, { ticketId });
     throw error;
   }
 }

@@ -219,7 +219,7 @@ export function TicketTable({
                         <Bot className="mr-2 h-4 w-4" />
                         Generate AI Reply
                       </DropdownMenuItem>
-                      {ticket.status !== "closed" && (
+                      {normalizedStatus !== "closed" && (
                         <DropdownMenuItem 
                           onClick={() => onStatusChange?.(ticket.id, "closed")}
                         >

@@ -10,7 +10,7 @@
 "use client"
 
 import * as React from "react"
-import { Plus, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { TicketTable } from "@/components/tickets/TicketTable"
 import { TicketFilters, type TicketFilters as TicketFiltersState } from "@/components/tickets/TicketFilters"
@@ -107,10 +107,6 @@ export default function TicketsPage() {
           <Button variant="outline" size="sm" onClick={refetch} disabled={loading}>
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Refresh
-          </Button>
-          <Button size="sm">
-            <Plus className="w-4 h-4 mr-2" />
-            New Ticket
           </Button>
         </div>
       </div>

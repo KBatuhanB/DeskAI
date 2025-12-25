@@ -253,10 +253,10 @@ export const createTicketSchema = z.object({
  */
 export const updateTicketSchema = z.object({
   status: validationSchemas.ticketStatus.optional(),
-  sentiment: validationSchemas.sentiment.optional(),
-  priority: validationSchemas.priority.optional(),
-  ai_reply: z.string().max(10000).optional(),
-  topic: z.string().max(200).optional(),
+  ai_sentiment: validationSchemas.sentiment.optional(),
+  ai_priority: validationSchemas.priority.optional(),
+  ai_suggested_reply: z.string().max(10000).optional(),
+  resolved_at: z.string().optional(),
 }).refine(
   data => Object.keys(data).length > 0,
   { message: 'At least one field must be provided' }

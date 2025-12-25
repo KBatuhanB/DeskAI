@@ -1,11 +1,11 @@
 /**
  * Supabase Client Configuration
  * 
- * This module initializes and exports the Supabase client instance
- * with proper TypeScript typing for database operations.
+ * This module initializes and exports Supabase client instances:
+ * - supabase: Uses anon key for client-side operations (respects RLS)
+ * - supabaseAdmin: Uses service role key for server-side operations (bypasses RLS)
  * 
- * The client is configured to work with Next.js App Router and
- * includes automatic authentication state management.
+ * The client is configured to work with Next.js App Router.
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -14,6 +14,7 @@ import { Database } from '@/types/database';
 // Environment variable validation
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
@@ -23,20 +24,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 /**
- * Supabase Client Instance
+ * Supabase Client Instance (Anon Key)
  * 
- * Typed with Database schema for full IntelliSense support.
- * Use this client for all database operations throughout the app.
- * 
- * @example
- * ```ts
- * import { supabase } from '@/lib/db/supabase';
- * 
- * const { data, error } = await supabase
- *   .from('tickets')
- *   .select('*')
- *   .eq('status', 'open');
- * ```
+ * Uses anon key - respects Row Level Security policies.
+ * Use for client-side operations and realtime subscriptions.
  */
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -55,6 +46,22 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     },
   },
 });
+
+/**
+ * Supabase Admin Client (Service Role Key)
+ * 
+ * Uses service role key - BYPASSES Row Level Security.
+ * ONLY use this for server-side operations (API routes, server actions).
+ * NEVER expose this to the client!
+ */
+export const supabaseAdmin = supabaseServiceRoleKey 
+  ? createClient<Database>(supabaseUrl, supabaseServiceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    })
+  : supabase; // Fallback to anon if service role not available
 
 /**
  * Helper function to handle Supabase errors consistently

@@ -9,10 +9,100 @@
 
 'use server';
 
-import { getTickets } from '@/lib/db/queries';
+import { getTickets, getTicketById } from '@/lib/db/queries';
 import { analyzeTicket } from '@/lib/ai/services';
 import { updateTicket } from '@/lib/db/queries';
 import { isOpenAIConfigured } from '@/lib/ai/openai-client';
+import { supabaseAdmin } from '@/lib/db/supabase';
+
+/**
+ * Analyze a single ticket by ID
+ * Used when a new ticket arrives via Realtime
+ * 
+ * @param ticketId - The ID of the ticket to analyze
+ * @returns Analysis result
+ */
+export async function autoAnalyzeSingleTicket(ticketId: number | string) {
+  const idString = String(ticketId);
+  console.log(`[Auto-Analyze] Analyzing single ticket: ${idString}`);
+  
+  try {
+    // Check if OpenAI is configured
+    if (!isOpenAIConfigured()) {
+      console.log('[Auto-Analyze] OpenAI not configured, skipping');
+      return {
+        success: false,
+        error: 'OpenAI not configured',
+      };
+    }
+
+    // Fetch the ticket
+    const ticket = await getTicketById(idString);
+    
+    if (!ticket) {
+      console.log(`[Auto-Analyze] Ticket ${ticketId} not found`);
+      return {
+        success: false,
+        error: 'Ticket not found',
+      };
+    }
+
+    // Check if already analyzed
+    if (ticket.ai_sentiment && ticket.ai_priority) {
+      console.log(`[Auto-Analyze] Ticket ${ticketId} already analyzed`);
+      return {
+        success: true,
+        message: 'Already analyzed',
+        skipped: true,
+      };
+    }
+
+    // Analyze with AI
+    console.log(`[Auto-Analyze] Calling AI for ticket ${ticketId}...`);
+    const analysisResult = await analyzeTicket(ticket.message_text);
+
+    if (!analysisResult.success || !analysisResult.data) {
+      console.log(`[Auto-Analyze] ✗ AI analysis failed for ticket ${ticketId}:`, analysisResult.error);
+      return {
+        success: false,
+        error: analysisResult.error || 'Analysis failed',
+      };
+    }
+
+    // Update database
+    console.log(`[Auto-Analyze] Updating ticket ${idString} with:`, {
+      ai_sentiment: analysisResult.data.sentiment,
+      ai_priority: analysisResult.data.priority,
+    });
+    
+    const updateResult = await updateTicket(idString, {
+      ai_sentiment: analysisResult.data.sentiment,
+      ai_priority: analysisResult.data.priority,
+    });
+
+    if (!updateResult) {
+      console.log(`[Auto-Analyze] ✗ Failed to update ticket ${idString}`);
+      return {
+        success: false,
+        error: 'Failed to update ticket',
+      };
+    }
+
+    console.log(`[Auto-Analyze] ✓ Successfully analyzed ticket ${idString}: ${analysisResult.data.sentiment}/${analysisResult.data.priority}`);
+    
+    return {
+      success: true,
+      sentiment: analysisResult.data.sentiment,
+      priority: analysisResult.data.priority,
+    };
+  } catch (error: any) {
+    console.error(`[Auto-Analyze] Error analyzing ticket ${idString}:`, error);
+    return {
+      success: false,
+      error: error.message || 'Unknown error',
+    };
+  }
+}
 
 /**
  * Find and analyze tickets with null sentiment or priority
@@ -37,19 +127,28 @@ export async function autoAnalyzeNullTickets() {
       };
     }
 
-    // Fetch all tickets
-    const allTickets = await getTickets(undefined, 500); // Get up to 500 tickets
+    // Directly query for tickets with NULL ai_sentiment or ai_priority
+    // This bypasses the normalize functions that convert NULL to default values
+    const { data: unanalyzedTickets, error } = await supabaseAdmin
+      .from('Mail')
+      .select('*')
+      .or('ai_sentiment.is.null,ai_priority.is.null')
+      .order('created_at', { ascending: false })
+      .limit(50);
 
-    // Filter tickets with null/empty sentiment or priority
-    const unanalyzedTickets = allTickets.filter(ticket => {
-      const hasNullSentiment = !ticket.ai_sentiment || ticket.ai_sentiment.trim() === '';
-      const hasNullPriority = !ticket.ai_priority || ticket.ai_priority.trim() === '';
-      return hasNullSentiment || hasNullPriority;
-    });
+    if (error) {
+      console.error('[Auto-Analyze] Database error:', error);
+      return {
+        success: false,
+        error: error.message,
+        analyzed: 0,
+        failed: 0,
+      };
+    }
 
-    console.log(`[Auto-Analyze] Found ${unanalyzedTickets.length} unanalyzed tickets`);
+    console.log(`[Auto-Analyze] Found ${unanalyzedTickets?.length || 0} unanalyzed tickets`);
 
-    if (unanalyzedTickets.length === 0) {
+    if (!unanalyzedTickets || unanalyzedTickets.length === 0) {
       return {
         success: true,
         message: 'No tickets need analysis',
@@ -72,7 +171,7 @@ export async function autoAnalyzeNullTickets() {
         }
 
         // Update database
-        await updateTicket(ticket.id, {
+        await updateTicket(String(ticket.id), {
           ai_sentiment: analysisResult.data.sentiment,
           ai_priority: analysisResult.data.priority,
         });

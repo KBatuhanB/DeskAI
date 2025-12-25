@@ -82,12 +82,14 @@ export async function analyzeTicketSentimentAction(
 
     // Update ticket with new sentiment
     try {
+      console.log('[analyzeTicketSentimentAction] Updating ticket sentiment:', ticketId, result.data.sentiment);
       await updateTicket(ticketId, { ai_sentiment: result.data.sentiment });
+      console.log('[analyzeTicketSentimentAction] ✅ Ticket sentiment updated');
       revalidatePath(`/dashboard/tickets/${ticketId}`);
       revalidatePath('/dashboard/tickets');
       revalidatePath('/dashboard');
-    } catch (dbError) {
-      console.error('[analyzeTicketSentimentAction] Failed to update ticket:', dbError);
+    } catch (dbError: any) {
+      console.error('[analyzeTicketSentimentAction] ❌ Failed to update ticket:', dbError.message);
     }
 
     return {
@@ -136,10 +138,12 @@ export async function detectTicketPriorityAction(
 
     // Update ticket with new priority
     try {
+      console.log('[detectTicketPriorityAction] Updating ticket priority:', ticketId, result.data.priority);
       await updateTicket(ticketId, { ai_priority: result.data.priority });
+      console.log('[detectTicketPriorityAction] ✅ Ticket priority updated');
       revalidatePath(`/dashboard/tickets/${ticketId}`);
-    } catch (dbError) {
-      console.error('[detectTicketPriorityAction] Failed to update ticket:', dbError);
+    } catch (dbError: any) {
+      console.error('[detectTicketPriorityAction] ❌ Failed to update ticket:', dbError.message);
     }
 
     return {
@@ -193,15 +197,30 @@ export async function analyzeTicketFullAction(
 
     // Update ticket with analysis results
     try {
+      console.log('[analyzeTicketFullAction] Updating ticket with:', {
+        ticketId,
+        ai_sentiment: result.data.sentiment,
+        ai_priority: result.data.priority,
+      });
+      
       await updateTicket(ticketId, {
         ai_sentiment: result.data.sentiment,
         ai_priority: result.data.priority,
       });
+      
+      console.log('[analyzeTicketFullAction] ✅ Ticket updated successfully');
+      
       revalidatePath(`/dashboard/tickets/${ticketId}`);
       revalidatePath('/dashboard/tickets');
       revalidatePath('/dashboard');
-    } catch (dbError) {
-      console.error('[analyzeTicketFullAction] Failed to update ticket:', dbError);
+    } catch (dbError: any) {
+      console.error('[analyzeTicketFullAction] ❌ Failed to update ticket:', dbError.message);
+      // Still return success for the analysis, but include a warning
+      return {
+        success: true,
+        data: result.data,
+        error: `Analysis succeeded but save failed: ${dbError.message}`,
+      };
     }
 
     return {

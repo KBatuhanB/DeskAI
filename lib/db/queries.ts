@@ -8,12 +8,18 @@
  * - Separates data access logic from business logic
  * - Makes testing easier (can mock these functions)
  * - Provides a clean API for components to use
+ * 
+ * Note: Uses supabaseAdmin (service role) for server-side operations
+ * to bypass RLS policies.
  */
 
-import { supabase, handleSupabaseError } from './supabase';
+import { supabaseAdmin, handleSupabaseError } from './supabase';
 import { Ticket, TicketStatus, CreateTicketDto, UpdateTicketDto, SentimentType, PriorityLevel } from '@/types/ticket';
 import { Database } from '@/types/database';
 import { DashboardStats } from '@/types/api';
+
+// Use admin client for all server-side operations (bypasses RLS)
+const supabase = supabaseAdmin;
 
 type TicketRow = Database['public']['Tables']['Mail']['Row'];
 type TicketInsert = Database['public']['Tables']['Mail']['Insert'];
@@ -213,6 +219,8 @@ export async function updateTicket(id: string, updates: UpdateTicketDto): Promis
       ...updates,
     };
 
+    console.log('[updateTicket] Updating ticket:', id, 'with data:', JSON.stringify(updateData));
+
     const { data, error } = await supabase
       .from('Mail')
       .update(updateData)
@@ -220,9 +228,16 @@ export async function updateTicket(id: string, updates: UpdateTicketDto): Promis
       .select()
       .single();
 
-    if (error) throw new Error(handleSupabaseError(error));
-    if (!data) throw new Error('Ticket not found');
+    if (error) {
+      console.error('[updateTicket] Supabase error:', error);
+      throw new Error(handleSupabaseError(error));
+    }
+    
+    if (!data) {
+      throw new Error(`Ticket not found with ID: ${id}`);
+    }
 
+    console.log('[updateTicket] Updated ticket result:', JSON.stringify(data));
     return data as Ticket;
   } catch (error) {
     console.error('[updateTicket] Error:', error);

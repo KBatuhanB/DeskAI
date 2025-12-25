@@ -7,16 +7,17 @@
  * @component
  * Includes:
  * - Search functionality
- * - Notification bell with badge
- * - User profile dropdown
+ * - Notification bell with badge (via NotificationPopover)
+ * - User profile dropdown with navigation
  * - Mobile menu toggle
  */
 
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
+import type { Route } from "next"
 import { 
-  Bell, 
   Search, 
   Menu,
   User,
@@ -35,6 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { NotificationPopover } from "@/components/layout/NotificationPopover"
 
 interface HeaderProps {
   onMenuClick?: () => void
@@ -103,12 +105,7 @@ export function Header({ onMenuClick }: HeaderProps) {
         )}
 
         {/* Notifications */}
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="w-5 h-5" />
-          {/* Notification Badge */}
-          <span className="absolute top-1 right-1 w-2 h-2 bg-destructive rounded-full" />
-          <span className="sr-only">Notifications</span>
-        </Button>
+        <NotificationPopover />
 
         {/* User Profile Dropdown */}
         <DropdownMenu>
@@ -130,18 +127,22 @@ export function Header({ onMenuClick }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <User className="w-4 h-4 mr-2" />
-              Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Settings className="w-4 h-4 mr-2" />
-              Settings
-            </DropdownMenuItem>
+            <Link href={'/dashboard/profile' as Route}>
+              <DropdownMenuItem className="cursor-pointer">
+                <User className="w-4 h-4 mr-2" />
+                Profil
+              </DropdownMenuItem>
+            </Link>
+            <Link href={'/dashboard/settings' as Route}>
+              <DropdownMenuItem className="cursor-pointer">
+                <Settings className="w-4 h-4 mr-2" />
+                Ayarlar
+              </DropdownMenuItem>
+            </Link>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive focus:text-destructive">
+            <DropdownMenuItem className="text-destructive focus:text-destructive cursor-pointer">
               <LogOut className="w-4 h-4 mr-2" />
-              Log out
+              Çıkış Yap
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

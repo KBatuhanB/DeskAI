@@ -17,7 +17,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Ticket, TicketStatus } from '@/types/ticket';
 import { REFRESH_INTERVAL } from '@/config/constants';
 import { supabase } from '@/lib/db/supabase';
-import { autoAnalyzeNullTickets } from '@/actions/auto-analyze-actions';
+import { autoAnalyzeNullTickets, autoAnalyzeSingleTicket } from '@/actions/auto-analyze-actions';
 
 interface UseTicketsOptions {
   status?: TicketStatus;
@@ -124,25 +124,34 @@ export function useTickets(options: UseTicketsOptions = {}): UseTicketsReturn {
 
   /**
    * Auto-analyze tickets with null sentiment/priority
-   * Runs once on mount if enabled
+   * Runs periodically to check for unanalyzed tickets
    */
   useEffect(() => {
     if (!enableAutoAnalyze) return;
 
     const runAutoAnalyze = async () => {
-      console.log('[useTickets] Running auto-analyze...');
+      console.log('[useTickets] Checking for unanalyzed tickets...');
       const result = await autoAnalyzeNullTickets();
       
       if (result.analyzed > 0) {
-        console.log(`[useTickets] Auto-analyzed ${result.analyzed} tickets`);
+        console.log(`[useTickets] ✓ Auto-analyzed ${result.analyzed} tickets`);
         // Refresh tickets to show updated analysis
         fetchTickets();
+      } else {
+        console.log('[useTickets] No unanalyzed tickets found');
       }
     };
 
-    // Run after initial fetch completes
-    const timeout = setTimeout(runAutoAnalyze, 1000);
-    return () => clearTimeout(timeout);
+    // Run immediately after initial fetch
+    const initialTimeout = setTimeout(runAutoAnalyze, 2000);
+    
+    // Then run every 15 seconds to catch new tickets
+    const interval = setInterval(runAutoAnalyze, 15000);
+
+    return () => {
+      clearTimeout(initialTimeout);
+      clearInterval(interval);
+    };
   }, [enableAutoAnalyze, fetchTickets]);
 
   /**
@@ -169,10 +178,29 @@ export function useTickets(options: UseTicketsOptions = {}): UseTicketsReturn {
           schema: 'public',
           table: 'Mail',
         },
-        (payload) => {
+        async (payload) => {
           console.log('[useTickets] ✓ New ticket inserted:', payload.new);
+          
           // Refresh tickets when new mail is added
           fetchTickets();
+          
+          // Auto-analyze the new ticket in the background
+          const newTicketId = payload.new?.id;
+          if (newTicketId) {
+            console.log(`[useTickets] Triggering auto-analyze for new ticket: ${newTicketId}`);
+            try {
+              const result = await autoAnalyzeSingleTicket(newTicketId);
+              if (result.success) {
+                console.log(`[useTickets] ✓ Auto-analyzed ticket ${newTicketId}:`, result);
+                // Refresh again to show updated analysis
+                fetchTickets();
+              } else {
+                console.log(`[useTickets] ✗ Failed to auto-analyze ticket ${newTicketId}:`, result.error);
+              }
+            } catch (err) {
+              console.error(`[useTickets] Error auto-analyzing ticket ${newTicketId}:`, err);
+            }
+          }
         }
       )
       .on(

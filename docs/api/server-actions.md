@@ -423,8 +423,230 @@ export async function deleteTicket(id: string) {
    - One action = one operation
    - Don't combine multiple updates
 
+---
+
+## Auth Actions
+
+**File:** `actions/auth-actions.ts`
+
+### loginAction
+
+**Purpose:** Authenticate user and create session
+
+**Function:**
+```typescript
+async function loginAction(credentials: {
+  email: string;
+  password: string;
+}): Promise<{ success: boolean; error?: string }>
+```
+
+**Usage:**
+```typescript
+const result = await loginAction({
+  email: 'user@example.com',
+  password: 'SecurePass123'
+});
+
+if (result.success) {
+  // User is logged in, redirect to dashboard
+}
+```
+
+**What it does:**
+1. Validates email format
+2. Looks up user in database
+3. Verifies password hash
+4. Creates session in Supabase
+5. Sets HTTP-only cookie
+
+---
+
+### logoutAction
+
+**Purpose:** End user session
+
+**Function:**
+```typescript
+async function logoutAction(): Promise<void>
+```
+
+**Usage:**
+```typescript
+await logoutAction();
+// Redirects to /login automatically
+```
+
+**What it does:**
+1. Deletes session from Supabase
+2. Clears session cookie
+3. Redirects to login page
+
+---
+
+### getCurrentUserAction
+
+**Purpose:** Get currently logged-in user
+
+**Function:**
+```typescript
+async function getCurrentUserAction(): Promise<User | null>
+```
+
+**Returns:** User object or null if not authenticated
+
+---
+
+### getUserProfileAction
+
+**Purpose:** Get user with performance stats
+
+**Function:**
+```typescript
+async function getUserProfileAction(
+  userId?: string
+): Promise<UserWithStats | null>
+```
+
+**Usage:**
+```typescript
+// Get own profile
+const myProfile = await getUserProfileAction();
+
+// Get specific user's profile
+const userProfile = await getUserProfileAction('user-uuid');
+```
+
+**Returns:**
+```typescript
+{
+  id: string,
+  email: string,
+  name: string,
+  role: 'admin' | 'agent',
+  department: string,
+  // ... other user fields
+  stats: {
+    tickets_resolved: number,
+    tickets_assigned: number,
+    avg_resolution_time_minutes: number | null,
+    // ... other stats
+  }
+}
+```
+
+---
+
+### createUserAction (Admin Only)
+
+**Purpose:** Create a new user account
+
+**Function:**
+```typescript
+async function createUserAction(userData: {
+  email: string;
+  password: string;
+  name: string;
+  role: 'admin' | 'agent';
+  department: string;
+  phone?: string;
+}): Promise<{ success: boolean; user?: User; error?: string }>
+```
+
+**Usage:**
+```typescript
+const result = await createUserAction({
+  email: 'newuser@company.com',
+  password: 'SecurePass123',
+  name: 'John Doe',
+  role: 'agent',
+  department: 'Customer Service'
+});
+
+if (result.success) {
+  console.log('Created:', result.user);
+}
+```
+
+**Security:**
+- Requires admin role
+- Validates password strength
+- Checks for duplicate email
+- Auto-initializes user stats
+
+---
+
+### updateUserAction (Admin Only)
+
+**Purpose:** Update user details
+
+**Function:**
+```typescript
+async function updateUserAction(
+  id: string,
+  data: Partial<{
+    name: string;
+    department: string;
+    phone: string;
+  }>
+): Promise<{ success: boolean; user?: User; error?: string }>
+```
+
+---
+
+### deleteUserAction (Admin Only)
+
+**Purpose:** Delete a user account
+
+**Function:**
+```typescript
+async function deleteUserAction(
+  id: string
+): Promise<{ success: boolean; error?: string }>
+```
+
+**Security:**
+- Requires admin role
+- Cannot delete own account
+- Cascades to delete user_stats and sessions
+
+---
+
+### updateUserRoleAction (Admin Only)
+
+**Purpose:** Change user role
+
+**Function:**
+```typescript
+async function updateUserRoleAction(
+  id: string,
+  role: 'admin' | 'agent'
+): Promise<{ success: boolean; error?: string }>
+```
+
+**Security:**
+- Requires admin role
+- Cannot change own role
+
+---
+
+### getAllUsersAction (Admin Only)
+
+**Purpose:** List all users
+
+**Function:**
+```typescript
+async function getAllUsersAction(): Promise<User[]>
+```
+
+**Security:**
+- Requires admin role
+
+---
+
 ## Next Steps
 
 - See [API Endpoints](./endpoints.md) for read operations
 - Check [Data Flow](../architecture/data-flow.md) for database details
 - Learn about [AI Integration](../features/ai-integration/overview.md)
+- Read [Authentication](../features/authentication.md) for full auth docs

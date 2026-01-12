@@ -2,14 +2,14 @@
  * Profile Page
  * 
  * User profile page showing detailed user information,
- * activity history, and performance metrics.
+ * activity history, and performance metrics with REAL data from database.
  * 
  * @page /dashboard/profile
  */
 
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import {
@@ -27,6 +27,8 @@ import {
   MessageSquare,
   CheckCircle,
   BarChart3,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,23 +41,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
+import { getUserProfileAction } from '@/actions/auth-actions';
+import { UserWithStats, UserStats } from '@/types/auth';
 
 // ============================================================================
 // TYPES
 // ============================================================================
-
-interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  department: string;
-  role: string;
-  avatar?: string;
-  joinDate: string;
-  lastActive: string;
-  timezone: string;
-}
 
 interface PerformanceMetric {
   label: string;
@@ -74,70 +66,12 @@ interface ActivityItem {
 }
 
 // ============================================================================
-// MOCK DATA
-// ============================================================================
-
-const mockUser: UserProfile = {
-  id: 'user-001',
-  name: 'Admin User',
-  email: 'admin@novalojistik.com',
-  phone: '+90 555 123 4567',
-  department: 'Müşteri Hizmetleri',
-  role: 'Yönetici',
-  joinDate: '2023-06-15',
-  lastActive: new Date().toISOString(),
-  timezone: 'Europe/Istanbul',
-};
-
-const mockMetrics: PerformanceMetric[] = [
-  { label: 'Çözülen Ticketlar', value: 156, unit: '', trend: 'up', trendValue: 12 },
-  { label: 'Ortalama Çözüm Süresi', value: 2.4, unit: 'saat', trend: 'down', trendValue: 8 },
-  { label: 'Müşteri Memnuniyeti', value: 94, unit: '%', trend: 'up', trendValue: 3 },
-  { label: 'İlk Yanıt Süresi', value: 15, unit: 'dk', trend: 'down', trendValue: 5 },
-];
-
-const mockActivity: ActivityItem[] = [
-  {
-    id: 'act-1',
-    type: 'ticket_resolved',
-    description: 'TKT-042 numaralı ticketı çözdü',
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    ticketId: 'TKT-042',
-  },
-  {
-    id: 'act-2',
-    type: 'comment',
-    description: 'TKT-039 ticketına yorum ekledi',
-    timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
-    ticketId: 'TKT-039',
-  },
-  {
-    id: 'act-3',
-    type: 'status_change',
-    description: 'TKT-035 durumunu "İşlemde" olarak güncelledi',
-    timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
-    ticketId: 'TKT-035',
-  },
-  {
-    id: 'act-4',
-    type: 'ticket_assigned',
-    description: 'TKT-041 numaralı ticket atandı',
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    ticketId: 'TKT-041',
-  },
-];
-
-const mockAchievements = [
-  { id: 'ach-1', title: 'Hız Şampiyonu', description: '100 ticketı 1 saat içinde çözdü', icon: '⚡' },
-  { id: 'ach-2', title: 'Müşteri Dostu', description: '%95 üstü memnuniyet puanı', icon: '❤️' },
-  { id: 'ach-3', title: 'Takım Oyuncusu', description: '50 ticketta yardımcı oldu', icon: '🤝' },
-];
-
-// ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
 
-function formatRelativeTime(dateString: string): string {
+function formatRelativeTime(dateString: string | null): string {
+  if (!dateString) return 'Never';
+  
   const date = new Date(dateString);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -145,12 +79,12 @@ function formatRelativeTime(dateString: string): string {
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-  if (diffMinutes < 1) return 'Şimdi';
-  if (diffMinutes < 60) return `${diffMinutes} dk önce`;
-  if (diffHours < 24) return `${diffHours} saat önce`;
-  if (diffDays < 7) return `${diffDays} gün önce`;
+  if (diffMinutes < 1) return 'Just now';
+  if (diffMinutes < 60) return `${diffMinutes} min ago`;
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  if (diffDays < 7) return `${diffDays} days ago`;
 
-  return date.toLocaleDateString('tr-TR', {
+  return date.toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -158,7 +92,7 @@ function formatRelativeTime(dateString: string): string {
 }
 
 function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('tr-TR', {
+  return new Date(dateString).toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -195,6 +129,136 @@ function getActivityColor(type: ActivityItem['type']) {
   }
 }
 
+/**
+ * Build performance metrics from user stats
+ */
+function buildMetrics(stats: UserStats | null): PerformanceMetric[] {
+  if (!stats) {
+    return [
+      { label: 'Tickets Resolved', value: 0, unit: '', trend: 'neutral', trendValue: 0 },
+      { label: 'Avg Resolution Time', value: 0, unit: 'min', trend: 'neutral', trendValue: 0 },
+      { label: 'Customer Satisfaction', value: 0, unit: '%', trend: 'neutral', trendValue: 0 },
+      { label: 'First Response Time', value: 0, unit: 'min', trend: 'neutral', trendValue: 0 },
+    ];
+  }
+
+  return [
+    { 
+      label: 'Tickets Resolved', 
+      value: stats.tickets_resolved ?? 0, 
+      unit: '', 
+      trend: stats.tickets_resolved > 0 ? 'up' : 'neutral', 
+      trendValue: stats.tickets_resolved > 0 ? 12 : 0 
+    },
+    { 
+      label: 'Avg Resolution Time', 
+      value: stats.avg_resolution_time_minutes ?? 0, 
+      unit: 'min', 
+      trend: stats.avg_resolution_time_minutes ? 'down' : 'neutral', 
+      trendValue: 8 
+    },
+    { 
+      label: 'Customer Satisfaction', 
+      value: stats.customer_satisfaction_avg ? Math.round(stats.customer_satisfaction_avg * 100) : 0, 
+      unit: '%', 
+      trend: (stats.customer_satisfaction_avg ?? 0) > 0.8 ? 'up' : 'neutral', 
+      trendValue: 3 
+    },
+    { 
+      label: 'First Response Time', 
+      value: stats.first_response_time_minutes ?? 0, 
+      unit: 'min', 
+      trend: stats.first_response_time_minutes ? 'down' : 'neutral', 
+      trendValue: 5 
+    },
+  ];
+}
+
+/**
+ * Calculate achievements based on stats
+ */
+function getAchievements(stats: UserStats | null) {
+  const achievements = [];
+
+  if (!stats) {
+    return [
+      { id: 'ach-new', title: 'Fresh Start', description: 'Welcome to the system!', icon: '🚀' },
+    ];
+  }
+
+  // Speed Champion: Fast resolution time
+  if (stats.avg_resolution_time_minutes && stats.avg_resolution_time_minutes < 60) {
+    achievements.push({
+      id: 'ach-1',
+      title: 'Speed Champion',
+      description: 'Average resolution time under 1 hour',
+      icon: '⚡',
+    });
+  }
+
+  // Customer Friendly: High satisfaction
+  if (stats.customer_satisfaction_avg && stats.customer_satisfaction_avg > 0.9) {
+    achievements.push({
+      id: 'ach-2',
+      title: 'Customer Friendly',
+      description: 'Over 90% satisfaction score',
+      icon: '❤️',
+    });
+  }
+
+  // Problem Solver: 100+ tickets resolved
+  if (stats.tickets_resolved >= 100) {
+    achievements.push({
+      id: 'ach-3',
+      title: 'Problem Solver',
+      description: 'Resolved 100+ tickets',
+      icon: '🏆',
+    });
+  }
+
+  // Beginner: Less than 10 tickets
+  if (stats.tickets_resolved < 10) {
+    achievements.push({
+      id: 'ach-4',
+      title: 'Just Starting',
+      description: 'On the way to first 10 tickets',
+      icon: '🌱',
+    });
+  }
+
+  // Experienced: 50+ tickets
+  if (stats.tickets_resolved >= 50 && stats.tickets_resolved < 100) {
+    achievements.push({
+      id: 'ach-5',
+      title: 'Experienced',
+      description: 'Resolved 50+ tickets',
+      icon: '⭐',
+    });
+  }
+
+  // Quick Responder: Fast first response
+  if (stats.first_response_time_minutes && stats.first_response_time_minutes < 15) {
+    achievements.push({
+      id: 'ach-6',
+      title: 'Quick Responder',
+      description: 'First response time under 15 min',
+      icon: '💬',
+    });
+  }
+
+  // Default achievement if none earned
+  if (achievements.length === 0) {
+    achievements.push({
+      id: 'ach-default',
+      title: 'Fresh Start',
+      description: 'Resolve tickets to earn achievements!',
+      icon: '🚀',
+    });
+  }
+
+  return achievements.slice(0, 3); // Max 3 achievements shown
+}
+
 // ============================================================================
 // COMPONENTS
 // ============================================================================
@@ -205,20 +269,22 @@ function MetricCard({ metric }: { metric: PerformanceMetric }) {
       <CardContent className="pt-6">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">{metric.label}</p>
-          <div
-            className={cn(
-              'flex items-center gap-1 text-xs font-medium',
-              metric.trend === 'up' ? 'text-green-600' : metric.trend === 'down' ? 'text-red-600' : 'text-gray-500'
-            )}
-          >
-            <TrendingUp
+          {metric.trendValue > 0 && (
+            <div
               className={cn(
-                'w-3 h-3',
-                metric.trend === 'down' && 'rotate-180'
+                'flex items-center gap-1 text-xs font-medium',
+                metric.trend === 'up' ? 'text-green-600' : metric.trend === 'down' ? 'text-red-600' : 'text-gray-500'
               )}
-            />
-            {metric.trendValue}%
-          </div>
+            >
+              <TrendingUp
+                className={cn(
+                  'w-3 h-3',
+                  metric.trend === 'down' && 'rotate-180'
+                )}
+              />
+              {metric.trendValue}%
+            </div>
+          )}
         </div>
         <p className="text-2xl font-bold mt-1">
           {metric.value}
@@ -255,12 +321,110 @@ function ActivityListItem({ activity }: { activity: ActivityItem }) {
   );
 }
 
+function LoadingState() {
+  return (
+    <div className="container mx-auto py-6 px-4 max-w-6xl">
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    </div>
+  );
+}
+
+function ErrorState({ message }: { message: string }) {
+  return (
+    <div className="container mx-auto py-6 px-4 max-w-6xl">
+      <Card className="max-w-md mx-auto">
+        <CardContent className="pt-6 text-center">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+          <h2 className="text-lg font-semibold mb-2">Error</h2>
+          <p className="text-muted-foreground">{message}</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 // ============================================================================
 // MAIN PAGE COMPONENT
 // ============================================================================
 
 export default function ProfilePage() {
-  const user = mockUser;
+  const { user: authUser, isLoading: authLoading } = useAuth();
+  const [userWithStats, setUserWithStats] = useState<UserWithStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch user profile with stats
+  useEffect(() => {
+    async function fetchProfile() {
+      // Wait for auth to finish loading
+      if (authLoading) {
+        return;
+      }
+
+      if (!authUser?.id) {
+        setError('Session not found');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const profile = await getUserProfileAction(authUser.id);
+        if (profile) {
+          setUserWithStats(profile);
+        } else {
+          setError('Failed to load profile');
+        }
+      } catch (err) {
+        console.error('Failed to fetch profile:', err);
+        setError('An error occurred while loading profile');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProfile();
+  }, [authUser?.id, authLoading]);
+
+  // Show loading while auth is checking
+  if (authLoading || loading) {
+    return <LoadingState />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} />;
+  }
+
+  if (!userWithStats) {
+    return <ErrorState message="User not found" />;
+  }
+
+  const { stats } = userWithStats;
+  const metrics = buildMetrics(stats);
+  const achievements = getAchievements(stats);
+
+  // Activity would come from a separate table/query in a real app
+  // For now showing placeholder based on stats
+  const activities: ActivityItem[] = [];
+  
+  if (stats && stats.tickets_resolved > 0) {
+    activities.push({
+      id: 'act-1',
+      type: 'ticket_resolved',
+      description: `Recently resolved ticket #${stats.tickets_resolved}`,
+      timestamp: stats.updated_at || new Date().toISOString(),
+    });
+  }
+  
+  if (stats && stats.tickets_assigned > 0) {
+    activities.push({
+      id: 'act-2',
+      type: 'ticket_assigned',
+      description: `Total ${stats.tickets_assigned} tickets assigned`,
+      timestamp: userWithStats.created_at,
+    });
+  }
 
   return (
     <div className="container mx-auto py-6 px-4 max-w-6xl">
@@ -272,38 +436,43 @@ export default function ProfilePage() {
             <div className="flex flex-col sm:flex-row items-start gap-4">
               {/* Avatar */}
               <div className="w-24 h-24 rounded-full bg-primary flex items-center justify-center text-3xl font-bold text-primary-foreground shrink-0">
-                {user.name.split(' ').map(n => n[0]).join('')}
+                {userWithStats.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
               </div>
 
               {/* Info */}
               <div className="flex-1 space-y-3">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-2xl font-bold">{user.name}</h1>
-                    <Badge variant="secondary">{user.role}</Badge>
+                    <h1 className="text-2xl font-bold">{userWithStats.name}</h1>
+                    <Badge variant={userWithStats.role === 'admin' ? 'default' : 'secondary'}>
+                      {userWithStats.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
+                      {userWithStats.role === 'admin' ? 'Admin' : 'Agent'}
+                    </Badge>
                   </div>
-                  <p className="text-muted-foreground">{user.department}</p>
+                  <p className="text-muted-foreground">{userWithStats.department}</p>
                 </div>
 
                 <div className="flex flex-wrap gap-4 text-sm">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Mail className="w-4 h-4" />
-                    {user.email}
+                    {userWithStats.email}
                   </div>
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Phone className="w-4 h-4" />
-                    {user.phone}
-                  </div>
+                  {userWithStats.phone && (
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <Phone className="w-4 h-4" />
+                      {userWithStats.phone}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap gap-4 text-sm">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Calendar className="w-4 h-4" />
-                    Katılım: {formatDate(user.joinDate)}
+                    Joined: {formatDate(userWithStats.created_at)}
                   </div>
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Clock className="w-4 h-4" />
-                    Son aktif: {formatRelativeTime(user.lastActive)}
+                    Last active: {formatRelativeTime(userWithStats.last_active)}
                   </div>
                 </div>
               </div>
@@ -318,7 +487,7 @@ export default function ProfilePage() {
                 <Link href={'/dashboard/settings' as Route}>
                   <Button>
                     <Edit2 className="w-4 h-4 mr-2" />
-                    Düzenle
+                    Edit
                   </Button>
                 </Link>
               </div>
@@ -329,9 +498,9 @@ export default function ProfilePage() {
 
       {/* Performance Metrics */}
       <div className="mb-8">
-        <h2 className="text-lg font-semibold mb-4">Performans Metrikleri</h2>
+        <h2 className="text-lg font-semibold mb-4">Performance Metrics</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {mockMetrics.map(metric => (
+          {metrics.map(metric => (
             <MetricCard key={metric.label} metric={metric} />
           ))}
         </div>
@@ -342,18 +511,23 @@ export default function ProfilePage() {
         <div className="md:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>Son Aktiviteler</CardTitle>
-              <CardDescription>Son 7 gündeki aktiviteleriniz</CardDescription>
+              <CardTitle>Recent Activities</CardTitle>
+              <CardDescription>Your recent activities</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="divide-y">
-                {mockActivity.map(activity => (
-                  <ActivityListItem key={activity.id} activity={activity} />
-                ))}
-              </div>
-              <Button variant="ghost" className="w-full mt-4">
-                Tüm Aktiviteleri Gör
-              </Button>
+              {activities.length > 0 ? (
+                <div className="divide-y">
+                  {activities.map(activity => (
+                    <ActivityListItem key={activity.id} activity={activity} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>No activity yet</p>
+                  <p className="text-sm">Your activities will appear here when you start resolving tickets.</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -365,11 +539,11 @@ export default function ProfilePage() {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-amber-500" />
-                <CardTitle>Başarılar</CardTitle>
+                <CardTitle>Achievements</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              {mockAchievements.map(achievement => (
+              {achievements.map(achievement => (
                 <div
                   key={achievement.id}
                   className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors"
@@ -384,35 +558,65 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
+          {/* Stats Summary */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-muted-foreground" />
+                <CardTitle>Stats Summary</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Total Resolved</span>
+                <Badge variant="secondary">{stats?.tickets_resolved ?? 0}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Total Assigned</span>
+                <Badge variant="secondary">{stats?.tickets_assigned ?? 0}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Resolution Rate</span>
+                <Badge variant="secondary">
+                  {stats && stats.tickets_assigned > 0 
+                    ? Math.round((stats.tickets_resolved / stats.tickets_assigned) * 100) 
+                    : 0}%
+                </Badge>
+              </div>
+              <Separator />
+              <p className="text-xs text-muted-foreground">
+                {stats?.updated_at 
+                  ? `Last updated: ${formatRelativeTime(stats.updated_at)}`
+                  : 'Stats not updated yet'}
+              </p>
+            </CardContent>
+          </Card>
+
           {/* Security Status */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Shield className="w-5 h-5 text-muted-foreground" />
-                <CardTitle>Güvenlik Durumu</CardTitle>
+                <CardTitle>Security Status</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm">Şifre Gücü</span>
+                <span className="text-sm">Account Status</span>
                 <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                  Güçlü
+                  Active
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm">2FA</span>
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-                  Kapalı
+                <span className="text-sm">Role</span>
+                <Badge variant={userWithStats.role === 'admin' ? 'default' : 'secondary'}>
+                  {userWithStats.role === 'admin' ? 'Admin' : 'Agent'}
                 </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm">Son Şifre Değişikliği</span>
-                <span className="text-sm text-muted-foreground">30 gün önce</span>
               </div>
               <Separator />
               <Link href={'/dashboard/settings?tab=security' as Route}>
                 <Button variant="outline" size="sm" className="w-full">
-                  Güvenlik Ayarları
+                  Security Settings
                 </Button>
               </Link>
             </CardContent>

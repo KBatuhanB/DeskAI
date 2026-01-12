@@ -10,6 +10,7 @@
  * - Notification bell with badge (via NotificationPopover)
  * - User profile dropdown with navigation
  * - Mobile menu toggle
+ * - Logout functionality
  */
 
 "use client"
@@ -25,6 +26,8 @@ import {
   Settings,
   Moon,
   Sun,
+  Shield,
+  Users,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -37,12 +40,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { NotificationPopover } from "@/components/layout/NotificationPopover"
+import { useAuth } from "@/context/AuthContext"
+import { Badge } from "@/components/ui/badge"
 
 interface HeaderProps {
   onMenuClick?: () => void
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
+  const { user, logout } = useAuth()
   const [isDark, setIsDark] = React.useState(false)
   const [mounted, setMounted] = React.useState(false)
 
@@ -56,6 +62,19 @@ export function Header({ onMenuClick }: HeaderProps) {
   const toggleTheme = () => {
     setIsDark(!isDark)
     document.documentElement.classList.toggle("dark")
+  }
+
+  // Get user initials for avatar
+  const userInitials = user?.name
+    ?.split(' ')
+    .map(n => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'U'
+
+  // Handle logout
+  const handleLogout = async () => {
+    await logout()
   }
 
   return (
@@ -112,7 +131,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           <DropdownMenuTrigger asChild suppressHydrationWarning>
             <Button variant="ghost" size="icon" className="rounded-full" suppressHydrationWarning>
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">
-                NL
+                {userInitials}
               </div>
               <span className="sr-only">User menu</span>
             </Button>
@@ -120,9 +139,17 @@ export function Header({ onMenuClick }: HeaderProps) {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium">Admin User</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium">{user?.name || 'User'}</p>
+                  {user?.role === 'admin' && (
+                    <Badge variant="secondary" className="text-xs">
+                      <Shield className="w-3 h-3 mr-1" />
+                      Admin
+                    </Badge>
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground">
-                  admin@novalojistik.com
+                  {user?.email || ''}
                 </p>
               </div>
             </DropdownMenuLabel>
@@ -130,19 +157,33 @@ export function Header({ onMenuClick }: HeaderProps) {
             <Link href={'/dashboard/profile' as Route}>
               <DropdownMenuItem className="cursor-pointer">
                 <User className="w-4 h-4 mr-2" />
-                Profil
+                Profile
               </DropdownMenuItem>
             </Link>
             <Link href={'/dashboard/settings' as Route}>
               <DropdownMenuItem className="cursor-pointer">
                 <Settings className="w-4 h-4 mr-2" />
-                Ayarlar
+                Settings
               </DropdownMenuItem>
             </Link>
+            {user?.role === 'admin' && (
+              <>
+                <DropdownMenuSeparator />
+                <Link href={'/dashboard/settings/users' as Route}>
+                  <DropdownMenuItem className="cursor-pointer">
+                    <Users className="w-4 h-4 mr-2" />
+                    User Management
+                  </DropdownMenuItem>
+                </Link>
+              </>
+            )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive focus:text-destructive cursor-pointer">
+            <DropdownMenuItem 
+              className="text-destructive focus:text-destructive cursor-pointer"
+              onClick={handleLogout}
+            >
               <LogOut className="w-4 h-4 mr-2" />
-              Çıkış Yap
+              Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

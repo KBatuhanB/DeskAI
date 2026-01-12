@@ -13,6 +13,7 @@ This folder explains what each file in the project does, how it works, and why i
 | [api-routes.md](./api-routes.md) | API endpoints (/api/*) |
 | [components.md](./components.md) | React components (UI, dashboard, layout, tickets) |
 | [lib-files.md](./lib-files.md) | Core library modules (AI, DB, utils) |
+| [auth-files.md](./auth-files.md) | Authentication system files (sessions, auth context, middleware) |
 | [hooks.md](./hooks.md) | Custom React hooks |
 | [types.md](./types.md) | TypeScript type definitions and config constants |
 | [actions.md](./actions.md) | Next.js Server Actions |

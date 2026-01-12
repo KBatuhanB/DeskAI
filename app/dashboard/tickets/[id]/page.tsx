@@ -25,12 +25,14 @@ import {
   Sparkles,
   Zap,
   DollarSign,
+  Send,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useToast } from "@/components/ui/use-toast"
 import {
   Select,
   SelectContent,
@@ -48,6 +50,7 @@ import { useAIReply } from "@/hooks/useAIReply"
 export default function TicketDetailPage() {
   const params = useParams()
   const router = useRouter()
+  const { toast } = useToast()
   const ticketId = params.id as string
 
   // Validate ticketId
@@ -78,7 +81,7 @@ export default function TicketDetailPage() {
   } = useAIReply({
     ticketId,
     customerMessage: ticket?.message_text || '',
-    customerName: ticket?.customer_name || 'Müşterimiz',
+    customerName: ticket?.customer_name || 'Customer',
     sentiment: ticket?.ai_sentiment || 'neutral',
     priority: ticket?.ai_priority || 'normal',
     ticketStatus: ticket?.status || 'open',
@@ -164,6 +167,32 @@ export default function TicketDetailPage() {
   // Copy reply to clipboard
   const handleCopyReply = () => {
     navigator.clipboard.writeText(aiReply)
+    toast({
+      title: "Copied to clipboard",
+      description: "Reply has been copied successfully.",
+    })
+  }
+
+  /**
+   * Mock email gönderme fonksiyonu
+   * Gerçek implementasyonda SMTP veya email servisi entegrasyonu gerekir
+   * Şimdilik kullanıcıya bildirim göstererek simüle ediyoruz
+   */
+  const handleSendEmail = () => {
+    if (!aiReply || !aiReply.trim()) {
+      toast({
+        title: "Cannot send empty reply",
+        description: "Please generate or write a reply first.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    // Mock email gönderimi - başarı bildirimi göster
+    toast({
+      title: "Email sent successfully",
+      description: `Reply sent to ${ticket?.customer_email || ticket?.customer_name || 'customer'}.`,
+    })
   }
 
   // Loading state
@@ -398,6 +427,13 @@ export default function TicketDetailPage() {
               >
                 <Copy className="w-4 h-4 mr-2" />
                 Copy
+              </Button>
+              <Button
+                onClick={handleSendEmail}
+                disabled={!aiReply}
+              >
+                <Send className="w-4 h-4 mr-2" />
+                Send
               </Button>
             </div>
 

@@ -27,24 +27,24 @@ async function testVectorSystem() {
 
   // Test 1: Supabase Connection
   totalTests++;
-  console.log('\n📡 Test 1: Supabase Bağlantısı...');
+  console.log('\n📡 Test 1: Supabase Connection...');
   try {
     const supabase = createClient(supabaseUrl, supabaseKey);
     const { data, error } = await supabase.from('document_chunks').select('count').limit(1);
     
     if (error && error.message.includes('does not exist')) {
-      console.log('   ❌ BAŞARISIZ: document_chunks tablosu yok!');
-      console.log('   → Çözüm: Migration çalıştırmalısınız');
+      console.log('   ❌ FAILED: document_chunks table does not exist!');
+      console.log('   → Solution: Run migration');
     } else if (error) {
-      console.log('   ❌ BAŞARISIZ: Supabase bağlantı hatası');
-      console.log('   → Hata:', error.message);
+      console.log('   ❌ FAILED: Supabase connection error');
+      console.log('   → Error:', error.message);
     } else {
-      console.log('   ✅ BAŞARILI: Supabase bağlantısı çalışıyor');
+      console.log('   ✅ SUCCESS: Supabase connection working');
       passedTests++;
     }
   } catch (error) {
-    console.log('   ❌ BAŞARISIZ: Bağlantı kurulamadı');
-    console.log('   → Hata:', error);
+    console.log('   ❌ FAILED: Connection could not be established');
+    console.log('   → Error:', error);
   }
 
   // Test 2: pgvector Extension
@@ -59,49 +59,49 @@ async function testVectorSystem() {
     });
     
     if (error && error.message.includes('does not exist')) {
-      console.log('   ❌ BAŞARISIZ: match_documents function yok!');
-      console.log('   → Çözüm: Migration çalıştırmalısınız');
+      console.log('   ❌ FAILED: match_documents function does not exist!');
+      console.log('   → Solution: Run migration');
     } else if (error) {
-      console.log('   ⚠️  UYARI: Function çağrısı başarısız');
-      console.log('   → Hata:', error.message);
-      console.log('   → Bu normal olabilir (chunk yoksa)');
+      console.log('   ⚠️  WARNING: Function call failed');
+      console.log('   → Error:', error.message);
+      console.log('   → This may be normal (if no chunks exist)');
       passedTests++; // Acceptable error
     } else {
-      console.log('   ✅ BAŞARILI: pgvector extension çalışıyor');
+      console.log('   ✅ SUCCESS: pgvector extension working');
       passedTests++;
     }
   } catch (error) {
-    console.log('   ❌ BAŞARISIZ: Extension kontrolü yapılamadı');
-    console.log('   → Hata:', error);
+    console.log('   ❌ FAILED: Extension check could not be performed');
+    console.log('   → Error:', error);
   }
 
   // Test 3: Chunk Count
   totalTests++;
-  console.log('\n📦 Test 3: İndekslenmiş Chunk Sayısı...');
+  console.log('\n📦 Test 3: Indexed Chunk Count...');
   try {
     const stats = await getVectorStoreStats();
-    console.log(`   Toplam Chunk: ${stats.totalChunks}`);
-    console.log(`   Toplam Document: ${stats.totalDocuments}`);
+    console.log(`   Total Chunks: ${stats.totalChunks}`);
+    console.log(`   Total Documents: ${stats.totalDocuments}`);
     
     if (stats.totalChunks === 0) {
-      console.log('   ⚠️  UYARI: Hiç chunk yok!');
-      console.log('   → Çözüm: npx tsx scripts/index-service-guide.ts çalıştırın');
+      console.log('   ⚠️  WARNING: No chunks exist!');
+      console.log('   → Solution: Run npx tsx scripts/index-service-guide.ts');
     } else if (stats.totalChunks < 40) {
-      console.log('   ⚠️  UYARI: Az chunk var (beklenen: ~50)');
-      console.log('   → Indexleme tamamlanmamış olabilir');
+      console.log('   ⚠️  WARNING: Few chunks exist (expected: ~50)');
+      console.log('   → Indexing may be incomplete');
       passedTests++;
     } else {
-      console.log('   ✅ BAŞARILI: Chunk\'lar indexlenmiş');
+      console.log('   ✅ SUCCESS: Chunks are indexed');
       passedTests++;
     }
   } catch (error) {
-    console.log('   ❌ BAŞARISIZ: Chunk sayısı alınamadı');
-    console.log('   → Hata:', error);
+    console.log('   ❌ FAILED: Could not get chunk count');
+    console.log('   → Error:', error);
   }
 
   // Test 4: Service Guide Content
   totalTests++;
-  console.log('\n📄 Test 4: Service Guide İçeriği...');
+  console.log('\n📄 Test 4: Service Guide Content...');
   try {
     const supabase = createClient(supabaseUrl, supabaseKey);
     const { data, error } = await supabase
@@ -111,23 +111,23 @@ async function testVectorSystem() {
       .limit(1);
     
     if (error) {
-      console.log('   ❌ BAŞARISIZ: Service Guide sorgulanamadı');
-      console.log('   → Hata:', error.message);
+      console.log('   ❌ FAILED: Could not query Service Guide');
+      console.log('   → Error:', error.message);
     } else if (!data || data.length === 0) {
-      console.log('   ⚠️  UYARI: Service Guide indexlenmemiş');
-      console.log('   → Çözüm: npx tsx scripts/index-service-guide.ts');
+      console.log('   ⚠️  WARNING: Service Guide not indexed');
+      console.log('   → Solution: Run npx tsx scripts/index-service-guide.ts');
     } else {
-      console.log(`   ✅ BAŞARILI: Service Guide mevcut (${data[0].document_name})`);
+      console.log(`   ✅ SUCCESS: Service Guide exists (${data[0].document_name})`);
       passedTests++;
     }
   } catch (error) {
-    console.log('   ❌ BAŞARISIZ: Sorgu hatası');
-    console.log('   → Hata:', error);
+    console.log('   ❌ FAILED: Query error');
+    console.log('   → Error:', error);
   }
 
   // Test 5: Sample Vector Search
   totalTests++;
-  console.log('\n🔍 Test 5: Örnek Vector Search...');
+  console.log('\n🔍 Test 5: Sample Vector Search...');
   try {
     const result = await semanticSearch(
       'return policy for damaged packages',
@@ -136,17 +136,17 @@ async function testVectorSystem() {
     );
     
     if (result.results.length === 0) {
-      console.log('   ⚠️  UYARI: Hiç sonuç bulunamadı');
-      console.log('   → Threshold çok yüksek veya chunk yok olabilir');
+      console.log('   ⚠️  WARNING: No results found');
+      console.log('   → Threshold may be too high or no chunks exist');
     } else {
-      console.log(`   ✅ BAŞARILI: ${result.results.length} sonuç bulundu`);
-      console.log(`   → En yüksek similarity: ${(result.results[0].similarity * 100).toFixed(1)}%`);
+      console.log(`   ✅ SUCCESS: ${result.results.length} results found`);
+      console.log(`   → Highest similarity: ${(result.results[0].similarity * 100).toFixed(1)}%`);
       console.log(`   → Latency: ${result.latencyMs}ms`);
       passedTests++;
     }
   } catch (error) {
-    console.log('   ❌ BAŞARISIZ: Vector search çalışmadı');
-    console.log('   → Hata:', error);
+    console.log('   ❌ FAILED: Vector search did not work');
+    console.log('   → Error:', error);
   }
 
   // Test 6: Brand Masking
@@ -160,14 +160,14 @@ async function testVectorSystem() {
     );
     
     if (result.results.length === 0) {
-      console.log('   ⚠️  UYARI: Sonuç bulunamadı, masking test edilemedi');
+      console.log('   ⚠️  WARNING: No results found, cannot test masking');
       passedTests++; // Acceptable
     } else {
       // Check if maskedContent exists in results
       const hasMaskedContent = result.results.some(r => r.maskedContent);
       
       if (!hasMaskedContent) {
-        console.log('   ⚠️  UYARI: maskedContent alanı yok!');
+        console.log('   ⚠️  WARNING: maskedContent field not found!');
       } else {
         // Check if FedEx is masked in maskedContent
         const fedexInMasked = result.results.some(r => 
@@ -179,54 +179,54 @@ async function testVectorSystem() {
         );
         
         if (fedexInMasked) {
-          console.log('   ⚠️  UYARI: FedEx kelimesi mask edilmedi!');
+          console.log('   ⚠️  WARNING: FedEx was not masked!');
           console.log(`   → Sample: ${result.results[0].maskedContent?.substring(0, 100)}`);
         } else if (novaInMasked) {
-          console.log('   ✅ BAŞARILI: Brand masking çalışıyor');
+          console.log('   ✅ SUCCESS: Brand masking is working');
           passedTests++;
         } else {
-          console.log('   ⚠️  UYARI: FedEx yok ama NovaLogistics da yok (content FedEx içermiyor olabilir)');
+          console.log('   ⚠️  WARNING: FedEx not found but NovaLogistics also not found (content may not contain FedEx)');
           passedTests++; // Still acceptable
         }
       }
     }
   } catch (error) {
-    console.log('   ❌ BAŞARISIZ: Brand masking testi başarısız');
-    console.log('   → Hata:', error);
+    console.log('   ❌ FAILED: Brand masking test failed');
+    console.log('   → Error:', error);
   }
 
   // Summary
   console.log('\n' + '═'.repeat(70));
-  console.log('  TEST SONUÇLARI');
+  console.log('  TEST RESULTS');
   console.log('═'.repeat(70));
-  console.log(`\n✅ Başarılı: ${passedTests}/${totalTests}`);
-  console.log(`❌ Başarısız: ${totalTests - passedTests}/${totalTests}`);
+  console.log(`\n✅ Passed: ${passedTests}/${totalTests}`);
+  console.log(`❌ Failed: ${totalTests - passedTests}/${totalTests}`);
   
   const successRate = (passedTests / totalTests) * 100;
-  console.log(`\n📊 Başarı Oranı: ${successRate.toFixed(1)}%`);
+  console.log(`\n📊 Success Rate: ${successRate.toFixed(1)}%`);
   
   if (successRate === 100) {
-    console.log('\n🎉 Tebrikler! Sistem tamamen çalışıyor!\n');
+    console.log('\n🎉 Congratulations! System is fully working!\n');
   } else if (successRate >= 80) {
-    console.log('\n✅ Sistem çalışıyor ama bazı iyileştirmeler gerekli.\n');
+    console.log('\n✅ System is working but some improvements needed.\n');
   } else if (successRate >= 50) {
-    console.log('\n⚠️  Sistem kısmen çalışıyor. Sorunları giderin.\n');
+    console.log('\n⚠️  System is partially working. Fix the issues.\n');
   } else {
-    console.log('\n❌ Sistemde ciddi sorunlar var. Kurulum adımlarını tekrar kontrol edin.\n');
+    console.log('\n❌ System has serious issues. Check the setup steps again.\n');
   }
 
   // Recommendations
   if (passedTests < totalTests) {
-    console.log('💡 ÖNERİLER:\n');
+    console.log('💡 RECOMMENDATIONS:\n');
     
     if (passedTests === 0) {
-      console.log('1. .env.local dosyasındaki API key\'leri kontrol edin');
-      console.log('2. Supabase dashboard\'da project aktif mi kontrol edin');
+      console.log('1. Check the API keys in .env.local file');
+      console.log('2. Check if Supabase project is active in dashboard');
     }
     
-    console.log('- Migration eksikse: Supabase SQL Editor\'de migration\'ı çalıştırın');
-    console.log('- Chunk yoksa: npx tsx --env-file=.env.local scripts/index-service-guide.ts');
-    console.log('- Detaylı log için: --verbose flag ekleyin\n');
+    console.log('- If migration missing: Run migration in Supabase SQL Editor');
+    console.log('- If no chunks: npx tsx --env-file=.env.local scripts/index-service-guide.ts');
+    console.log('- For detailed log: Add --verbose flag\n');
   }
 
   process.exit(successRate === 100 ? 0 : 1);
@@ -234,6 +234,6 @@ async function testVectorSystem() {
 
 // Run tests
 testVectorSystem().catch(error => {
-  console.error('\n💥 Test çalıştırılırken kritik hata:\n', error);
+  console.error('\n💥 Critical error while running tests:\n', error);
   process.exit(1);
 });

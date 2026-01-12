@@ -38,12 +38,12 @@ function formatRelativeTime(dateString: string): string {
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-  if (diffMinutes < 1) return 'Şimdi';
-  if (diffMinutes < 60) return `${diffMinutes} dk önce`;
-  if (diffHours < 24) return `${diffHours} saat önce`;
-  if (diffDays < 7) return `${diffDays} gün önce`;
+  if (diffMinutes < 1) return 'Just now';
+  if (diffMinutes < 60) return `${diffMinutes} min ago`;
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  if (diffDays < 7) return `${diffDays} days ago`;
   
-  return date.toLocaleDateString('tr-TR', {
+  return date.toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'short',
   });
@@ -87,7 +87,7 @@ function NotificationItem({ notification, onMarkAsRead }: NotificationItemProps)
             'text-sm truncate',
             !notification.isRead ? 'font-semibold' : 'font-medium'
           )}>
-            Yeni Mail - {notification.customerName}
+            New Mail - {notification.customerName}
           </p>
           <span className="text-xs text-muted-foreground whitespace-nowrap">
             {formatRelativeTime(notification.createdAt)}
@@ -125,9 +125,9 @@ export function NotificationPopover() {
 
   // Connection status text and color
   const connectionStatusConfig = {
-    realtime: { color: 'bg-green-500', text: 'Realtime aktif' },
-    polling: { color: 'bg-yellow-500', text: 'Polling aktif (10s)' },
-    disconnected: { color: 'bg-red-500', text: 'Bağlantı yok' },
+    realtime: { color: 'bg-green-500', text: 'Realtime active' },
+    polling: { color: 'bg-yellow-500', text: 'Polling active (10s)' },
+    disconnected: { color: 'bg-red-500', text: 'Disconnected' },
   };
   const statusConfig = connectionStatusConfig[connectionMode];
 
@@ -138,7 +138,7 @@ export function NotificationPopover() {
           variant="ghost"
           size="icon"
           className="relative"
-          aria-label={`Bildirimler${unreadCount > 0 ? ` (${unreadCount} okunmamış)` : ''}`}
+          aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         >
           <Bell className="w-5 h-5" />
           {unreadCount > 0 && (
@@ -153,7 +153,7 @@ export function NotificationPopover() {
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold">Mail Bildirimleri</h3>
+            <h3 className="font-semibold">Mail Notifications</h3>
             {/* Connection Status Indicator */}
             <div 
               className={cn(
@@ -172,7 +172,7 @@ export function NotificationPopover() {
                 className="h-8 px-2 text-xs"
               >
                 <CheckCheck className="w-4 h-4 mr-1" />
-                Tümünü Okundu
+                Mark All Read
               </Button>
             )}
             {notifications.length > 0 && (
@@ -197,9 +197,9 @@ export function NotificationPopover() {
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Mail className="w-12 h-12 text-muted-foreground/30 mb-2" />
-              <p className="text-sm text-muted-foreground">Yeni mail yok</p>
+              <p className="text-sm text-muted-foreground">No new mail</p>
               <p className="text-xs text-muted-foreground">
-                Yeni mailler geldiğinde burada görünecek
+                New emails will appear here
               </p>
             </div>
           ) : (

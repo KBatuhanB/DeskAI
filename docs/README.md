@@ -23,6 +23,11 @@ Understand how the system is built and how data flows.
 ### ✨ Features
 Deep dive into specific features and how they work.
 
+#### Authentication & User Management
+- [Authentication](./features/authentication.md) - Login, sessions, roles, and security
+- [Profile](./features/profile.md) - User profile with real data
+- [Settings](./features/settings.md) - User and app settings
+
 #### Dashboard Features
 - [Analytics](./features/analytics.md) - Detailed analytics page with metrics and charts
 - [AI Assistant](./features/ai-assistant.md) - AI-powered chat assistant with RAG
@@ -71,6 +76,7 @@ Detailed documentation of every file in the project.
 - [API Routes](./files/api-routes.md) - API endpoint files
 - [Components](./files/components.md) - All React components
 - [Library Files](./files/lib-files.md) - Core logic (AI, DB, utils)
+- [Auth Files](./files/auth-files.md) - Authentication system files
 - [Hooks](./files/hooks.md) - Custom React hooks
 - [Types](./files/types.md) - TypeScript definitions
 - [Actions](./files/actions.md) - Server Actions
@@ -84,6 +90,8 @@ Detailed documentation of every file in the project.
 
 ### I want to...
 - **Understand the big picture** → Start with [Project Overview](./getting-started/project-overview.md)
+- **Learn about authentication** → Read [Authentication](./features/authentication.md)
+- **Set up admin account** → See [Authentication](./features/authentication.md#admin-setup)
 - **Learn how AI works** → Read [AI Integration Overview](./features/ai-integration/overview.md)
 - **Use the AI Assistant** → Check [AI Assistant](./features/ai-assistant.md)
 - **Learn Chat Memory** → See [Chat Memory System](./features/chat-memory.md)
@@ -93,6 +101,7 @@ Detailed documentation of every file in the project.
 - **See how orders are fetched** → Check [Order Service](./features/order-service/overview.md)
 - **Find a specific component** → Browse [Components](./components/)
 - **Add a new API endpoint** → See [API Reference](./api/endpoints.md)
+- **Understand auth files** → Check [Auth Files](./files/auth-files.md)
 - **Understand what a specific file does** → Check [File Documentation](./files/README.md)
 
 ---

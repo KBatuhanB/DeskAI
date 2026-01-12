@@ -47,13 +47,13 @@ describe('Profile Page - Rendering', () => {
   it('should render user department', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Müşteri Hizmetleri')).toBeInTheDocument();
+    expect(screen.getByText('Customer Service')).toBeInTheDocument();
   });
 
   it('should render role badge', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Yönetici')).toBeInTheDocument();
+    expect(screen.getByText('Admin')).toBeInTheDocument();
   });
 
   it('should render avatar with initials', () => {
@@ -72,31 +72,31 @@ describe('Profile Page - Performance Metrics', () => {
   it('should render performance metrics section', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Performans Metrikleri')).toBeInTheDocument();
+    expect(screen.getByText('Performance Metrics')).toBeInTheDocument();
   });
 
   it('should render resolved tickets metric', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Çözülen Ticketlar')).toBeInTheDocument();
+    expect(screen.getByText('Resolved Tickets')).toBeInTheDocument();
   });
 
   it('should render average resolution time metric', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Ortalama Çözüm Süresi')).toBeInTheDocument();
+    expect(screen.getByText('Avg Resolution Time')).toBeInTheDocument();
   });
 
   it('should render customer satisfaction metric', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Müşteri Memnuniyeti')).toBeInTheDocument();
+    expect(screen.getByText('Customer Satisfaction')).toBeInTheDocument();
   });
 
   it('should render first response time metric', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('İlk Yanıt Süresi')).toBeInTheDocument();
+    expect(screen.getByText('First Response Time')).toBeInTheDocument();
   });
 
   it('should display metric values', () => {
@@ -116,14 +116,14 @@ describe('Profile Page - Activity Feed', () => {
   it('should render activity section', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Son Aktiviteler')).toBeInTheDocument();
+    expect(screen.getByText('Recent Activities')).toBeInTheDocument();
   });
 
   it('should render activity items', () => {
     render(<ProfilePage />);
     
     // From mock data
-    expect(screen.getByText(/TKT-042 numaralı ticketı çözdü/i)).toBeInTheDocument();
+    expect(screen.getByText(/Resolved ticket TKT-042/i)).toBeInTheDocument();
   });
 
   it('should render ticket links in activities', () => {
@@ -136,7 +136,7 @@ describe('Profile Page - Activity Feed', () => {
   it('should render view all button', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByRole('button', { name: /tüm aktiviteleri gör/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /view all activities/i })).toBeInTheDocument();
   });
 });
 
@@ -148,21 +148,21 @@ describe('Profile Page - Achievements', () => {
   it('should render achievements section', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Başarılar')).toBeInTheDocument();
+    expect(screen.getByText('Achievements')).toBeInTheDocument();
   });
 
   it('should render achievement badges', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Hız Şampiyonu')).toBeInTheDocument();
-    expect(screen.getByText('Müşteri Dostu')).toBeInTheDocument();
-    expect(screen.getByText('Takım Oyuncusu')).toBeInTheDocument();
+    expect(screen.getByText('Speed Champion')).toBeInTheDocument();
+    expect(screen.getByText('Customer Friendly')).toBeInTheDocument();
+    expect(screen.getByText('Team Player')).toBeInTheDocument();
   });
 
   it('should render achievement descriptions', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText(/100 ticketı 1 saat içinde çözdü/i)).toBeInTheDocument();
+    expect(screen.getByText(/Resolved 100 tickets within 1 hour/i)).toBeInTheDocument();
   });
 });
 
@@ -174,27 +174,27 @@ describe('Profile Page - Security Status', () => {
   it('should render security status section', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Güvenlik Durumu')).toBeInTheDocument();
+    expect(screen.getByText('Security Status')).toBeInTheDocument();
   });
 
   it('should render password strength indicator', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByText('Şifre Gücü')).toBeInTheDocument();
-    expect(screen.getByText('Güçlü')).toBeInTheDocument();
+    expect(screen.getByText('Password Strength')).toBeInTheDocument();
+    expect(screen.getByText('Strong')).toBeInTheDocument();
   });
 
   it('should render 2FA status', () => {
     render(<ProfilePage />);
     
     expect(screen.getByText('2FA')).toBeInTheDocument();
-    expect(screen.getByText('Kapalı')).toBeInTheDocument();
+    expect(screen.getByText('Disabled')).toBeInTheDocument();
   });
 
   it('should render security settings link', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByRole('button', { name: /güvenlik ayarları/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /security settings/i })).toBeInTheDocument();
   });
 });
 
@@ -215,7 +215,7 @@ describe('Profile Page - Navigation', () => {
   it('should have edit profile button', () => {
     render(<ProfilePage />);
     
-    expect(screen.getByRole('button', { name: /düzenle/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
   });
 
   it('should have ticket links in activity feed', () => {
@@ -245,10 +245,10 @@ describe('Profile Page - Accessibility', () => {
     render(<ProfilePage />);
     
     // Check for card titles
-    expect(screen.getByText('Performans Metrikleri')).toBeInTheDocument();
-    expect(screen.getByText('Son Aktiviteler')).toBeInTheDocument();
-    expect(screen.getByText('Başarılar')).toBeInTheDocument();
-    expect(screen.getByText('Güvenlik Durumu')).toBeInTheDocument();
+    expect(screen.getByText('Performance Metrics')).toBeInTheDocument();
+    expect(screen.getByText('Recent Activities')).toBeInTheDocument();
+    expect(screen.getByText('Achievements')).toBeInTheDocument();
+    expect(screen.getByText('Security Status')).toBeInTheDocument();
   });
 
   it('should have accessible links', () => {
@@ -284,7 +284,7 @@ describe('Profile Page - Data Display', () => {
     render(<ProfilePage />);
     
     // Check for relative time formats (from mock data) - use queryAllByText to handle multiple matches
-    const timePatterns = [/saat önce/i, /gün önce/i, /dk önce/i, /şimdi/i];
+    const timePatterns = [/hour ago/i, /day ago/i, /min ago/i, /just now/i];
     const hasTimeFormat = timePatterns.some(pattern => 
       screen.queryAllByText(pattern).length > 0
     );
@@ -314,24 +314,24 @@ describe('Profile Page - Layout', () => {
     expect(screen.getByText('Admin User')).toBeInTheDocument();
     
     // Metrics section
-    expect(screen.getByText('Performans Metrikleri')).toBeInTheDocument();
+    expect(screen.getByText('Performance Metrics')).toBeInTheDocument();
     
     // Activity section
-    expect(screen.getByText('Son Aktiviteler')).toBeInTheDocument();
+    expect(screen.getByText('Recent Activities')).toBeInTheDocument();
     
     // Sidebar sections
-    expect(screen.getByText('Başarılar')).toBeInTheDocument();
-    expect(screen.getByText('Güvenlik Durumu')).toBeInTheDocument();
+    expect(screen.getByText('Achievements')).toBeInTheDocument();
+    expect(screen.getByText('Security Status')).toBeInTheDocument();
   });
 
   it('should render all metric cards', () => {
     render(<ProfilePage />);
     
     const metricLabels = [
-      'Çözülen Ticketlar',
-      'Ortalama Çözüm Süresi',
-      'Müşteri Memnuniyeti',
-      'İlk Yanıt Süresi',
+      'Resolved Tickets',
+      'Avg Resolution Time',
+      'Customer Satisfaction',
+      'First Response Time',
     ];
     
     metricLabels.forEach(label => {

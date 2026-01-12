@@ -19,7 +19,8 @@ import {
   getTicketById, 
   createTicket, 
   updateTicket, 
-  deleteTicket 
+  deleteTicket,
+  getDetailedAnalytics
 } from '@/lib/db/queries';
 import { CreateTicketDto, UpdateTicketDto, Ticket } from '@/types/ticket';
 
@@ -148,4 +149,19 @@ export async function closeTicketAction(ticketId: string) {
     status: 'closed',
     resolved_at: new Date().toISOString()
   });
+}
+/**
+ * Analytics sayfası için detaylı istatistikleri getirir
+ * Gerçek veritabanı verilerinden hesaplanır
+ * 
+ * @returns Promise with detailed analytics data
+ */
+export async function fetchDetailedAnalyticsAction() {
+  try {
+    const analytics = await getDetailedAnalytics();
+    return { success: true, data: analytics };
+  } catch (error: any) {
+    console.error('[fetchDetailedAnalyticsAction] Error:', error);
+    return { success: false, error: error.message };
+  }
 }

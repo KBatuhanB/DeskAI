@@ -22,7 +22,9 @@ import { buildRAGContext } from '@/lib/ai/rag-context';
 import { analyzeQueryIntent } from '@/lib/ai/vector/hybrid-router';
 import { semanticSearch } from '@/lib/ai/vector/semantic-search';
 
-export const runtime = 'edge';
+// Node.js runtime kullan - PDF processor ve crypto modülü için gerekli
+// Edge runtime Node.js modüllerini desteklemiyor
+export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 /**

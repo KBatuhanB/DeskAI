@@ -19,18 +19,18 @@ async function checkChunks() {
     .limit(3);
   
   if (error) {
-    console.error('❌ Hata:', error.message);
+    console.error('❌ Error:', error.message);
     return;
   }
   
-  console.log(`📦 Toplam örnek: ${data.length} chunk\n`);
+  console.log(`📦 Total sample: ${data.length} chunks\n`);
   
   data.forEach((chunk, i) => {
     console.log(`Chunk ${i + 1}:`);
     console.log(`  ID: ${chunk.id}`);
     console.log(`  Section: ${chunk.section_name || 'N/A'}`);
-    console.log(`  Content (ilk 150 char): ${chunk.content.substring(0, 150)}...`);
-    console.log(`  Embedding: ${chunk.embedding ? '✅ VAR' : '❌ YOK'}`);
+    console.log(`  Content (first 150 char): ${chunk.content.substring(0, 150)}...`);
+    console.log(`  Embedding: ${chunk.embedding ? '✅ EXISTS' : '❌ MISSING'}`);
     
     if (chunk.embedding) {
       const embStr = chunk.embedding.toString();
@@ -39,9 +39,9 @@ async function checkChunks() {
       // Check if it's array or string
       if (embStr.startsWith('[')) {
         const parsed = JSON.parse(embStr);
-        console.log(`  Embedding boyut: ${parsed.length}`);
+        console.log(`  Embedding size: ${parsed.length}`);
       } else {
-        console.log(`  ⚠️  Embedding string formatında!`);
+        console.log(`  ⚠️  Embedding is in string format!`);
       }
     }
     
@@ -50,7 +50,7 @@ async function checkChunks() {
   });
   
   // Now test manual similarity
-  console.log('\n=== MANUEL SIMILARITY TEST ===\n');
+  console.log('\n=== MANUAL SIMILARITY TEST ===\n');
   
   // Generate test embedding
   const { generateEmbedding } = await import('../lib/ai/vector/embeddings.js');
@@ -62,7 +62,7 @@ async function checkChunks() {
     model: 'text-embedding-3-small'
   });
   
-  console.log(`Query embedding boyutu: ${queryEmbedding.length}`);
+  console.log(`Query embedding size: ${queryEmbedding.length}`);
   
   // Try RPC with lower threshold
   const { data: results, error: searchError } = await supabase.rpc('match_documents', {
@@ -72,9 +72,9 @@ async function checkChunks() {
   });
   
   if (searchError) {
-    console.error('❌ Search hatası:', searchError.message);
+    console.error('❌ Search error:', searchError.message);
   } else {
-    console.log(`\n✅ ${results.length} sonuç bulundu (threshold: 0.1):\n`);
+    console.log(`\n✅ ${results.length} results found (threshold: 0.1):\n`);
     
     results.forEach((r: any, i: number) => {
       console.log(`${i + 1}. Similarity: ${(r.similarity * 100).toFixed(1)}%`);

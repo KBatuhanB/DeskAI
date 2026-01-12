@@ -27,14 +27,14 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Format date to relative time string (Turkish locale)
+ * Format date to relative time string (English locale)
  * 
  * Converts timestamps to human-readable relative time:
- * - "Az önce" (just now)
- * - "5 dakika önce" (5 minutes ago)
- * - "2 saat önce" (2 hours ago)
- * - "3 gün önce" (3 days ago)
- * - "15 Ara 2024" (absolute date for older items)
+ * - "Just now" (just now)
+ * - "5 minutes ago" (5 minutes ago)
+ * - "2 hours ago" (2 hours ago)
+ * - "3 days ago" (3 days ago)
+ * - "Dec 15, 2024" (absolute date for older items)
  * 
  * @param date - Date string or Date object
  * @returns Formatted date string
@@ -48,19 +48,19 @@ export function formatDate(date: string | Date): string {
   const diffDays = Math.floor(diffMs / 86400000);
 
   // Less than 1 minute
-  if (diffMins < 1) return 'Az önce';
+  if (diffMins < 1) return 'Just now';
   
   // Less than 1 hour
-  if (diffMins < 60) return `${diffMins} dakika önce`;
+  if (diffMins < 60) return `${diffMins} minutes ago`;
   
   // Less than 24 hours
-  if (diffHours < 24) return `${diffHours} saat önce`;
+  if (diffHours < 24) return `${diffHours} hours ago`;
   
   // Less than 7 days
-  if (diffDays < 7) return `${diffDays} gün önce`;
+  if (diffDays < 7) return `${diffDays} days ago`;
 
   // Older than 7 days: show absolute date
-  return d.toLocaleDateString('tr-TR', { 
+  return d.toLocaleDateString('en-US', { 
     day: 'numeric', 
     month: 'short', 
     year: 'numeric' 
@@ -71,11 +71,11 @@ export function formatDate(date: string | Date): string {
  * Format date to absolute timestamp
  * 
  * @param date - Date string or Date object
- * @returns Formatted date string (DD/MM/YYYY HH:MM)
+ * @returns Formatted date string (MM/DD/YYYY HH:MM)
  */
 export function formatAbsoluteDate(date: string | Date): string {
   const d = new Date(date);
-  return d.toLocaleString('tr-TR', {
+  return d.toLocaleString('en-US', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

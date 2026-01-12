@@ -13,6 +13,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   User,
   Bell,
@@ -33,6 +34,8 @@ import {
   Volume2,
   Clock,
   AlertTriangle,
+  Users,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,6 +65,7 @@ import { Separator } from '@/components/ui/separator';
 import { useSettings } from '@/hooks/useSettings';
 import { ThemeMode, FontSize } from '@/types/settings';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
 
 // ============================================================================
 // TYPES
@@ -143,9 +147,9 @@ function ProfileTab() {
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Kişisel Bilgiler</CardTitle>
+          <CardTitle>Personal Information</CardTitle>
           <CardDescription>
-            Profilinizi güncelleyin ve tercihlerinizi yönetin.
+            Update your profile and manage your preferences.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -157,10 +161,10 @@ function ProfileTab() {
             <div>
               <Button type="button" variant="outline" size="sm">
                 <Upload className="w-4 h-4 mr-2" />
-                Fotoğraf Yükle
+                Upload Photo
               </Button>
               <p className="text-xs text-muted-foreground mt-1">
-                JPG, PNG veya GIF. Maksimum 2MB.
+                JPG, PNG or GIF. Maximum 2MB.
               </p>
             </div>
           </div>
@@ -170,40 +174,40 @@ function ProfileTab() {
           {/* Form Fields */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="name">Ad Soyad</Label>
+              <Label htmlFor="name">Full Name</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Adınızı girin"
+                placeholder="Enter your name"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">E-posta</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={formData.email}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
-                placeholder="E-posta adresiniz"
+                placeholder="Your email address"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">Telefon</Label>
+              <Label htmlFor="phone">Phone</Label>
               <Input
                 id="phone"
                 value={formData.phone}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Telefon numaranız"
+                placeholder="Your phone number"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="department">Departman</Label>
+              <Label htmlFor="department">Department</Label>
               <Input
                 id="department"
                 value={formData.department}
                 onChange={e => setFormData({ ...formData, department: e.target.value })}
-                placeholder="Departmanınız"
+                placeholder="Your department"
               />
             </div>
           </div>
@@ -212,15 +216,15 @@ function ProfileTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Bölgesel Ayarlar</CardTitle>
+          <CardTitle>Regional Settings</CardTitle>
           <CardDescription>
-            Dil ve saat dilimi tercihlerinizi ayarlayın.
+            Set your language and timezone preferences.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="language">Dil</Label>
+              <Label htmlFor="language">Language</Label>
               <Select
                 value={formData.language}
                 onValueChange={value => setFormData({ ...formData, language: value })}
@@ -238,7 +242,7 @@ function ProfileTab() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="timezone">Saat Dilimi</Label>
+              <Label htmlFor="timezone">Timezone</Label>
               <Select
                 value={formData.timezone}
                 onValueChange={value => setFormData({ ...formData, timezone: value })}
@@ -269,7 +273,7 @@ function ProfileTab() {
           ) : (
             <Save className="w-4 h-4 mr-2" />
           )}
-          {isSaving ? 'Kaydediliyor...' : saveSuccess ? 'Kaydedildi!' : 'Değişiklikleri Kaydet'}
+          {isSaving ? 'Saving...' : saveSuccess ? 'Saved!' : 'Save Changes'}
         </Button>
       </div>
     </form>
@@ -312,16 +316,16 @@ function NotificationsTab() {
           <div className="flex items-center gap-2">
             <Mail className="w-5 h-5 text-muted-foreground" />
             <div>
-              <CardTitle>E-posta Bildirimleri</CardTitle>
-              <CardDescription>E-posta yoluyla bildirim alın.</CardDescription>
+              <CardTitle>Email Notifications</CardTitle>
+              <CardDescription>Receive notifications via email.</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">E-posta Bildirimleri</p>
-              <p className="text-sm text-muted-foreground">Tüm e-posta bildirimlerini aç/kapat</p>
+              <p className="font-medium">Email Notifications</p>
+              <p className="text-sm text-muted-foreground">Enable/disable all email notifications</p>
             </div>
             <Switch
               checked={settings.email.enabled}
@@ -333,28 +337,28 @@ function NotificationsTab() {
               <Separator />
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Acil ticketlar</p>
+                  <p className="text-sm">Urgent tickets</p>
                   <Switch
                     checked={settings.email.urgentTickets}
                     onCheckedChange={value => handleToggle('email', 'urgentTickets', value)}
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Atanan ticketlar</p>
+                  <p className="text-sm">Assigned tickets</p>
                   <Switch
                     checked={settings.email.assignedTickets}
                     onCheckedChange={value => handleToggle('email', 'assignedTickets', value)}
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Bahsedilmeler</p>
+                  <p className="text-sm">Mentions</p>
                   <Switch
                     checked={settings.email.mentions}
                     onCheckedChange={value => handleToggle('email', 'mentions', value)}
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Haftalık özet</p>
+                  <p className="text-sm">Weekly digest</p>
                   <Switch
                     checked={settings.email.weeklyDigest}
                     onCheckedChange={value => handleToggle('email', 'weeklyDigest', value)}
@@ -372,16 +376,16 @@ function NotificationsTab() {
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-muted-foreground" />
             <div>
-              <CardTitle>Push Bildirimleri</CardTitle>
-              <CardDescription>Mobil cihazınıza bildirim alın.</CardDescription>
+              <CardTitle>Push Notifications</CardTitle>
+              <CardDescription>Receive notifications on your mobile device.</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">Push Bildirimleri</p>
-              <p className="text-sm text-muted-foreground">Tüm push bildirimlerini aç/kapat</p>
+              <p className="font-medium">Push Notifications</p>
+              <p className="text-sm text-muted-foreground">Enable/disable all push notifications</p>
             </div>
             <Switch
               checked={settings.push.enabled}
@@ -393,14 +397,14 @@ function NotificationsTab() {
               <Separator />
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Acil ticketlar</p>
+                  <p className="text-sm">Urgent tickets</p>
                   <Switch
                     checked={settings.push.urgentTickets}
                     onCheckedChange={value => handleToggle('push', 'urgentTickets', value)}
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm">Atanan ticketlar</p>
+                  <p className="text-sm">Assigned tickets</p>
                   <Switch
                     checked={settings.push.assignedTickets}
                     onCheckedChange={value => handleToggle('push', 'assignedTickets', value)}
@@ -418,16 +422,16 @@ function NotificationsTab() {
           <div className="flex items-center gap-2">
             <Volume2 className="w-5 h-5 text-muted-foreground" />
             <div>
-              <CardTitle>Masaüstü Bildirimleri</CardTitle>
-              <CardDescription>Tarayıcı bildirimleri ve sesler.</CardDescription>
+              <CardTitle>Desktop Notifications</CardTitle>
+              <CardDescription>Browser notifications and sounds.</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">Masaüstü Bildirimleri</p>
-              <p className="text-sm text-muted-foreground">Tarayıcı bildirimlerini aç/kapat</p>
+              <p className="font-medium">Desktop Notifications</p>
+              <p className="text-sm text-muted-foreground">Enable/disable browser notifications</p>
             </div>
             <Switch
               checked={settings.desktop.enabled}
@@ -438,7 +442,7 @@ function NotificationsTab() {
             <>
               <Separator />
               <div className="flex items-center justify-between">
-                <p className="text-sm">Bildirim sesi</p>
+                <p className="text-sm">Notification sound</p>
                 <Switch
                   checked={settings.desktop.sound}
                   onCheckedChange={value => handleToggle('desktop', 'sound', value)}
@@ -455,16 +459,16 @@ function NotificationsTab() {
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-muted-foreground" />
             <div>
-              <CardTitle>Sessiz Saatler</CardTitle>
-              <CardDescription>Belirli saatlerde bildirimleri susturun.</CardDescription>
+              <CardTitle>Quiet Hours</CardTitle>
+              <CardDescription>Mute notifications during specific hours.</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">Sessiz Saatler</p>
-              <p className="text-sm text-muted-foreground">Bildirimleri belirli saatlerde sessize al</p>
+              <p className="font-medium">Quiet Hours</p>
+              <p className="text-sm text-muted-foreground">Silence notifications during specific hours</p>
             </div>
             <Switch
               checked={settings.quietHours.enabled}
@@ -476,7 +480,7 @@ function NotificationsTab() {
               <Separator />
               <div className="flex items-center gap-4">
                 <div className="flex-1 space-y-2">
-                  <Label>Başlangıç</Label>
+                  <Label>Start</Label>
                   <Input
                     type="time"
                     value={settings.quietHours.startTime}
@@ -484,7 +488,7 @@ function NotificationsTab() {
                   />
                 </div>
                 <div className="flex-1 space-y-2">
-                  <Label>Bitiş</Label>
+                  <Label>End</Label>
                   <Input
                     type="time"
                     value={settings.quietHours.endTime}
@@ -504,7 +508,7 @@ function NotificationsTab() {
           error ? 'bg-destructive/10 text-destructive' : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
         )}>
           {error ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
-          <span className="text-sm">{error || 'Ayarlar kaydedildi'}</span>
+          <span className="text-sm">{error || 'Settings saved'}</span>
         </div>
       )}
     </div>
@@ -540,8 +544,8 @@ function AppearanceTab() {
       {/* Theme */}
       <Card>
         <CardHeader>
-          <CardTitle>Tema</CardTitle>
-          <CardDescription>Arayüz temasını seçin.</CardDescription>
+          <CardTitle>Theme</CardTitle>
+          <CardDescription>Choose your interface theme.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-3 gap-4">
@@ -574,8 +578,8 @@ function AppearanceTab() {
       {/* Font Size */}
       <Card>
         <CardHeader>
-          <CardTitle>Yazı Boyutu</CardTitle>
-          <CardDescription>Arayüz yazı boyutunu ayarlayın.</CardDescription>
+          <CardTitle>Font Size</CardTitle>
+          <CardDescription>Adjust interface font size.</CardDescription>
         </CardHeader>
         <CardContent>
           <Select
@@ -599,14 +603,14 @@ function AppearanceTab() {
       {/* Additional Options */}
       <Card>
         <CardHeader>
-          <CardTitle>Diğer Ayarlar</CardTitle>
-          <CardDescription>Ek görünüm tercihleri.</CardDescription>
+          <CardTitle>Other Settings</CardTitle>
+          <CardDescription>Additional appearance preferences.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">Kompakt Mod</p>
-              <p className="text-sm text-muted-foreground">Daha sıkışık bir arayüz kullan</p>
+              <p className="font-medium">Compact Mode</p>
+              <p className="text-sm text-muted-foreground">Use a more compact interface</p>
             </div>
             <Switch
               checked={appearance.compactMode}
@@ -616,8 +620,8 @@ function AppearanceTab() {
           <Separator />
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">Animasyonları Azalt</p>
-              <p className="text-sm text-muted-foreground">Arayüz animasyonlarını minimize et</p>
+              <p className="font-medium">Reduce Animations</p>
+              <p className="text-sm text-muted-foreground">Minimize interface animations</p>
             </div>
             <Switch
               checked={appearance.reducedMotion}
@@ -627,8 +631,8 @@ function AppearanceTab() {
           <Separator />
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-medium">Yüksek Kontrast</p>
-              <p className="text-sm text-muted-foreground">Okunabilirliği artır</p>
+              <p className="font-medium">High Contrast</p>
+              <p className="text-sm text-muted-foreground">Improve readability</p>
             </div>
             <Switch
               checked={appearance.highContrast}
@@ -642,7 +646,7 @@ function AppearanceTab() {
       {saveSuccess && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
           <Check className="w-4 h-4" />
-          <span className="text-sm">Görünüm ayarları kaydedildi</span>
+          <span className="text-sm">Appearance settings saved</span>
         </div>
       )}
     </div>
@@ -666,18 +670,18 @@ function SecurityTab() {
       {/* Password */}
       <Card>
         <CardHeader>
-          <CardTitle>Şifre</CardTitle>
-          <CardDescription>Hesap şifrenizi değiştirin.</CardDescription>
+          <CardTitle>Password</CardTitle>
+          <CardDescription>Change your account password.</CardDescription>
         </CardHeader>
         <CardContent>
           {!showChangePassword ? (
             <Button onClick={() => setShowChangePassword(true)}>
-              Şifre Değiştir
+              Change Password
             </Button>
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="current-password">Mevcut Şifre</Label>
+                <Label htmlFor="current-password">Current Password</Label>
                 <Input
                   id="current-password"
                   type="password"
@@ -686,7 +690,7 @@ function SecurityTab() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-password">Yeni Şifre</Label>
+                <Label htmlFor="new-password">New Password</Label>
                 <Input
                   id="new-password"
                   type="password"
@@ -695,7 +699,7 @@ function SecurityTab() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">Yeni Şifre (Tekrar)</Label>
+                <Label htmlFor="confirm-password">Confirm New Password</Label>
                 <Input
                   id="confirm-password"
                   type="password"
@@ -704,7 +708,7 @@ function SecurityTab() {
                 />
               </div>
               <div className="flex gap-2">
-                <Button>Şifreyi Güncelle</Button>
+                <Button>Update Password</Button>
                 <Button
                   variant="outline"
                   onClick={() => {
@@ -712,7 +716,7 @@ function SecurityTab() {
                     setPasswords({ current: '', new: '', confirm: '' });
                   }}
                 >
-                  İptal
+                  Cancel
                 </Button>
               </div>
             </div>
@@ -723,9 +727,9 @@ function SecurityTab() {
       {/* Two-Factor Authentication */}
       <Card>
         <CardHeader>
-          <CardTitle>İki Faktörlü Doğrulama (2FA)</CardTitle>
+          <CardTitle>Two-Factor Authentication (2FA)</CardTitle>
           <CardDescription>
-            Hesabınıza ekstra güvenlik katmanı ekleyin.
+            Add an extra layer of security to your account.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -735,13 +739,13 @@ function SecurityTab() {
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-medium">2FA Aktif Değil</p>
+                <p className="font-medium">2FA Not Active</p>
                 <p className="text-sm text-muted-foreground">
-                  Hesabınızı korumak için 2FA&apos;yı etkinleştirin
+                  Enable 2FA to protect your account
                 </p>
               </div>
             </div>
-            <Button variant="outline">Etkinleştir</Button>
+            <Button variant="outline">Enable</Button>
           </div>
         </CardContent>
       </Card>
@@ -749,24 +753,24 @@ function SecurityTab() {
       {/* Active Sessions */}
       <Card>
         <CardHeader>
-          <CardTitle>Aktif Oturumlar</CardTitle>
-          <CardDescription>Hesabınıza bağlı cihazları yönetin.</CardDescription>
+          <CardTitle>Active Sessions</CardTitle>
+          <CardDescription>Manage devices connected to your account.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
             <div>
-              <p className="font-medium">Bu Cihaz</p>
+              <p className="font-medium">This Device</p>
               <p className="text-sm text-muted-foreground">
-                Chrome • Windows • İstanbul, Türkiye
+                Chrome • Windows • Istanbul, Turkey
               </p>
-              <p className="text-xs text-muted-foreground">Son aktivite: Şimdi</p>
+              <p className="text-xs text-muted-foreground">Last activity: Just now</p>
             </div>
             <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full dark:bg-green-900/30 dark:text-green-400">
-              Aktif
+              Active
             </span>
           </div>
           <Button variant="destructive" className="w-full">
-            Tüm Diğer Oturumları Sonlandır
+            End All Other Sessions
           </Button>
         </CardContent>
       </Card>
@@ -774,13 +778,13 @@ function SecurityTab() {
       {/* Danger Zone */}
       <Card className="border-destructive/50">
         <CardHeader>
-          <CardTitle className="text-destructive">Tehlikeli Bölge</CardTitle>
+          <CardTitle className="text-destructive">Danger Zone</CardTitle>
           <CardDescription>
-            Bu işlemler geri alınamaz. Dikkatli olun.
+            These actions are irreversible. Be careful.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="destructive">Hesabı Sil</Button>
+          <Button variant="destructive">Delete Account</Button>
         </CardContent>
       </Card>
     </div>
@@ -825,11 +829,14 @@ export default function SettingsPage() {
     <div className="container mx-auto py-6 px-4 max-w-5xl">
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">Ayarlar</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
         <p className="text-muted-foreground mt-1">
-          Hesabınızı ve uygulama tercihlerinizi yönetin.
+          Manage your account and application preferences.
         </p>
       </div>
+
+      {/* Admin Quick Actions */}
+      <AdminSection />
 
       {/* Settings Tabs */}
       <Tabs value={activeTab} onValueChange={v => setActiveTab(v as TabValue)} className="space-y-6">
@@ -850,7 +857,7 @@ export default function SettingsPage() {
           <div className="hidden md:flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="w-4 h-4 mr-2" />
-              Dışa Aktar
+              Export
             </Button>
             <Button
               variant="outline"
@@ -858,7 +865,7 @@ export default function SettingsPage() {
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload className="w-4 h-4 mr-2" />
-              İçe Aktar
+              Import
             </Button>
             <input
               ref={fileInputRef}
@@ -869,7 +876,7 @@ export default function SettingsPage() {
             />
             <Button variant="outline" size="sm" onClick={resetToDefaults}>
               <RotateCcw className="w-4 h-4 mr-2" />
-              Sıfırla
+              Reset
             </Button>
           </div>
         </div>
@@ -887,6 +894,50 @@ export default function SettingsPage() {
           <SecurityTab />
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+// ============================================================================
+// ADMIN SECTION COMPONENT
+// ============================================================================
+
+function AdminSection() {
+  const { user, isLoading } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
+  // Don't show anything while loading or if not admin
+  if (isLoading || !isAdmin) {
+    return null;
+  }
+
+  return (
+    <div className="mb-8">
+      <h2 className="text-lg font-semibold mb-4">Admin Panel</h2>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {/* User Management Card */}
+        <Link href="/dashboard/settings/users">
+          <Card className="hover:bg-accent/50 transition-colors cursor-pointer group">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">User Management</CardTitle>
+                    <CardDescription className="text-sm">
+                      Manage agent and admin accounts
+                    </CardDescription>
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+              </div>
+            </CardHeader>
+          </Card>
+        </Link>
+      </div>
+      <Separator className="mt-8" />
     </div>
   );
 }

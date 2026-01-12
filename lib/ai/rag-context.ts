@@ -274,7 +274,7 @@ function generatePriorityRecommendation(
   // If no order data, return neutral recommendation
   if (!orderData) {
     // Check message urgency keywords
-    const urgentKeywords = /acil|hemen|çok önemli|urgent|asap|şikayet|kayıp|kayboldu/i;
+    const urgentKeywords = /urgent|immediately|very important|asap|complaint|lost|missing/i;
     const hasUrgentKeywords = urgentKeywords.test(customerMessage);
     
     if (hasUrgentKeywords) {

@@ -20,6 +20,134 @@ export interface Database {
   public: {
     Tables: {
       /**
+       * Users Table Schema
+       * Stores user accounts for authentication and authorization
+       */
+      users: {
+        Row: {
+          id: string
+          email: string
+          password_hash: string
+          name: string
+          role: 'admin' | 'agent'
+          department: string
+          phone: string | null
+          avatar_url: string | null
+          created_at: string
+          last_active: string | null
+        }
+        Insert: {
+          id?: string
+          email: string
+          password_hash: string
+          name: string
+          role?: 'admin' | 'agent'
+          department: string
+          phone?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          last_active?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string
+          password_hash?: string
+          name?: string
+          role?: 'admin' | 'agent'
+          department?: string
+          phone?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          last_active?: string | null
+        }
+        Relationships: []
+      }
+      /**
+       * User Stats Table Schema
+       * Stores performance metrics for each user
+       */
+      user_stats: {
+        Row: {
+          user_id: string
+          tickets_resolved: number
+          tickets_assigned: number
+          avg_resolution_time_minutes: number | null
+          first_response_time_minutes: number | null
+          customer_satisfaction_avg: number | null
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          tickets_resolved?: number
+          tickets_assigned?: number
+          avg_resolution_time_minutes?: number | null
+          first_response_time_minutes?: number | null
+          customer_satisfaction_avg?: number | null
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          tickets_resolved?: number
+          tickets_assigned?: number
+          avg_resolution_time_minutes?: number | null
+          first_response_time_minutes?: number | null
+          customer_satisfaction_avg?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'user_stats_user_id_fkey'
+            columns: ['user_id']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      /**
+       * Sessions Table Schema
+       * Stores user authentication sessions
+       */
+      sessions: {
+        Row: {
+          id: string
+          token: string
+          user_id: string
+          expires_at: string
+          created_at: string
+          updated_at: string
+          user_agent: string | null
+          ip_address: string | null
+        }
+        Insert: {
+          id?: string
+          token: string
+          user_id: string
+          expires_at: string
+          created_at?: string
+          updated_at?: string
+          user_agent?: string | null
+          ip_address?: string | null
+        }
+        Update: {
+          id?: string
+          token?: string
+          user_id?: string
+          expires_at?: string
+          created_at?: string
+          updated_at?: string
+          user_agent?: string | null
+          ip_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'sessions_user_id_fkey'
+            columns: ['user_id']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      /**
        * Mail Table Schema
        * Stores all customer support tickets with AI analysis
        * 

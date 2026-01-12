@@ -54,6 +54,7 @@ import {
 } from "@/components/dashboard"
 import { useDashboardStats } from "@/hooks/useDashboardStats"
 import { useTickets } from "@/hooks/useTickets"
+import { fetchDetailedAnalyticsAction } from "@/actions/ticket-actions"
 import {
   SENTIMENT_COLORS,
   PRIORITY_COLORS,
@@ -78,16 +79,31 @@ interface PerformanceMetric {
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = React.useState<TimeRange>('30d')
+  const [analyticsData, setAnalyticsData] = React.useState<any>(null)
+  const [analyticsLoading, setAnalyticsLoading] = React.useState(true)
   
   // Fetch data
   const { stats, loading: statsLoading } = useDashboardStats({ autoRefresh: false })
   const { tickets, loading: ticketsLoading } = useTickets({ autoRefresh: false })
 
-  const isLoading = statsLoading || ticketsLoading
+  // Detaylı analytics verilerini çek
+  React.useEffect(() => {
+    async function loadAnalytics() {
+      setAnalyticsLoading(true)
+      const result = await fetchDetailedAnalyticsAction()
+      if (result.success) {
+        setAnalyticsData(result.data)
+      }
+      setAnalyticsLoading(false)
+    }
+    loadAnalytics()
+  }, [])
+
+  const isLoading = statsLoading || ticketsLoading || analyticsLoading
 
   // Calculate performance metrics
   const performanceMetrics = React.useMemo((): PerformanceMetric[] => {
-    if (!stats || !tickets.length) return []
+    if (!stats || !tickets.length || !analyticsData) return []
 
     const totalTickets = stats.total_tickets || tickets.length
     const resolvedTickets = tickets.filter(t => t.status === 'closed').length
@@ -110,7 +126,7 @@ export default function AnalyticsPage() {
       {
         label: 'Resolution Rate',
         value: `${resolutionRate}%`,
-        change: 5.2,
+        change: analyticsData?.resolution_rate_change || 0,
         changeLabel: 'vs last period',
         icon: CheckCircle2,
         trend: 'up',
@@ -119,7 +135,7 @@ export default function AnalyticsPage() {
       {
         label: 'Avg. Response Time',
         value: `${avgResponseTime} min`,
-        change: -12.3,
+        change: analyticsData?.response_time_change || 0,
         changeLabel: 'vs last period',
         icon: Clock,
         trend: 'down',
@@ -128,7 +144,7 @@ export default function AnalyticsPage() {
       {
         label: 'AI Resolution Rate',
         value: `${aiRate}%`,
-        change: 8.1,
+        change: analyticsData?.ai_resolution_change || 0,
         changeLabel: 'vs last period',
         icon: Zap,
         trend: 'up',
@@ -137,14 +153,14 @@ export default function AnalyticsPage() {
       {
         label: 'Urgent Ticket Rate',
         value: `${urgentRate}%`,
-        change: -3.4,
+        change: analyticsData?.urgent_ticket_change || 0,
         changeLabel: 'vs last period',
         icon: AlertTriangle,
         trend: 'down',
         color: 'text-red-600',
       },
     ]
-  }, [stats, tickets])
+  }, [stats, tickets, analyticsData])
 
   // Prepare sentiment distribution data
   const sentimentData = React.useMemo((): CategoryDataPoint[] => {
@@ -197,34 +213,26 @@ export default function AnalyticsPage() {
     }))
   }, [stats])
 
-  // Calculate hourly distribution for tickets
+  // Gerçek saatlik ve haftalık dağılımları kullan
   const hourlyDistribution = React.useMemo(() => {
-    const hours: { [key: string]: number } = {}
-    for (let i = 0; i < 24; i++) {
-      hours[`${i.toString().padStart(2, '0')}:00`] = 0
+    if (analyticsData?.hourly_distribution) {
+      return analyticsData.hourly_distribution.map((item: any) => ({
+        name: item.hour,
+        value: item.count
+      }))
     }
-    
-    tickets.forEach(ticket => {
-      const hour = new Date(ticket.created_at).getHours()
-      const key = `${hour.toString().padStart(2, '0')}:00`
-      hours[key]++
-    })
+    return []
+  }, [analyticsData])
 
-    return Object.entries(hours).map(([name, value]) => ({ name, value }))
-  }, [tickets])
-
-  // Calculate weekly distribution
   const weeklyDistribution = React.useMemo(() => {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    const counts = Array(7).fill(0)
-    
-    tickets.forEach(ticket => {
-      const day = new Date(ticket.created_at).getDay()
-      counts[day]++
-    })
-
-    return days.map((name, i) => ({ name, value: counts[i] }))
-  }, [tickets])
+    if (analyticsData?.weekly_distribution) {
+      return analyticsData.weekly_distribution.map((item: any) => ({
+        name: item.day,
+        value: item.count
+      }))
+    }
+    return []
+  }, [analyticsData])
 
   return (
     <div className="space-y-6">
@@ -394,8 +402,8 @@ export default function AnalyticsPage() {
       </Card>
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Card className="w-full">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Users className="h-4 w-4 text-blue-600" />
@@ -405,24 +413,24 @@ export default function AnalyticsPage() {
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Total Customers</span>
-              <span className="font-medium">{stats?.total_tickets || 0}</span>
+              <span className="font-medium">{analyticsData?.total_customers || 0}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Repeat Customers</span>
               <span className="font-medium">
-                {Math.round((stats?.total_tickets || 0) * 0.15)}
+                {analyticsData?.repeat_customers || 0}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">New This Month</span>
               <Badge variant="secondary">
-                +{Math.round((stats?.total_tickets || 0) * 0.3)}
+                +{analyticsData?.new_customers_this_month || 0}
               </Badge>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="w-full">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Target className="h-4 w-4 text-green-600" />
@@ -433,31 +441,35 @@ export default function AnalyticsPage() {
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Response Time Goal</span>
-                <span className="font-medium text-green-600">On Track</span>
+                <span className={`font-medium ${(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'text-green-600' : 'text-yellow-600'}`}>
+                  {(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'On Track' : 'Almost There'}
+                </span>
               </div>
               <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-green-600 rounded-full"
-                  style={{ width: '85%' }}
+                  className={`h-full rounded-full ${(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'bg-green-600' : 'bg-yellow-600'}`}
+                  style={{ width: `${analyticsData?.response_time_goal_progress || 0}%` }}
                 />
               </div>
             </div>
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Resolution Goal</span>
-                <span className="font-medium text-yellow-600">Almost There</span>
+                <span className={`font-medium ${(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'text-green-600' : 'text-yellow-600'}`}>
+                  {(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'On Track' : 'Almost There'}
+                </span>
               </div>
               <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-yellow-600 rounded-full"
-                  style={{ width: '72%' }}
+                  className={`h-full rounded-full ${(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'bg-green-600' : 'bg-yellow-600'}`}
+                  style={{ width: `${analyticsData?.resolution_goal_progress || 0}%` }}
                 />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="w-full">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-purple-600" />
@@ -467,17 +479,17 @@ export default function AnalyticsPage() {
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">AI Suggestions Used</span>
-              <span className="font-medium">{stats?.ai_resolved || 0}</span>
+              <span className="font-medium">{analyticsData?.ai_suggestions_used || 0}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Accuracy Rate</span>
               <Badge variant="secondary" className="bg-purple-100 text-purple-700">
-                94.2%
+                {analyticsData?.ai_accuracy_rate || 0}%
               </Badge>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Avg. Confidence</span>
-              <span className="font-medium">0.87</span>
+              <span className="font-medium">{analyticsData?.ai_avg_confidence || 0}</span>
             </div>
           </CardContent>
         </Card>

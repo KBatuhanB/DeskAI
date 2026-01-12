@@ -9,22 +9,53 @@
  * - Responsive sidebar (collapsible on desktop, overlay on mobile)
  * - Persistent state for sidebar collapsed state
  * - Proper content area sizing
+ * - Authentication guard - redirects to login if not authenticated
  */
 
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { Sidebar } from "./Sidebar"
 import { Header } from "./Header"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/context/AuthContext"
+import { Loader2 } from "lucide-react"
 
 interface DashboardLayoutProps {
   children: React.ReactNode
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
+  const router = useRouter()
+  const { isAuthenticated, isLoading } = useAuth()
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
+
+  // Giriş yapmamış kullanıcıyı login sayfasına yönlendir
+  // NOT: replace kullan ki back button ile geri dönülemesin
+  React.useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.replace('/login')
+    }
+  }, [isAuthenticated, isLoading, router])
+
+  // Authentication kontrolü yapılırken loading state göster
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Yetkisiz erişimi engelle - redirect beklenirken hiçbir şey render etme
+  if (!isAuthenticated) {
+    return null
+  }
 
   // Toggle sidebar collapsed state
   const toggleSidebar = () => {

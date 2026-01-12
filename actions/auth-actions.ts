@@ -1,0 +1,401 @@
+/**
+ * Authentication Server Actions
+ * 
+ * Server-side actions for user authentication including:
+ * - Login/logout
+ * - User management (admin only)
+ * - Session refresh
+ * 
+ * @module actions/auth-actions
+ */
+
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { 
+  LoginCredentials, 
+  CreateUserDto, 
+  UpdateUserDto,
+  User,
+  UserWithStats,
+  validatePassword,
+  isAdmin,
+} from '@/types/auth';
+import {
+  createSession,
+  destroySession,
+  getCurrentUser,
+  requireAuth,
+  requireAdmin,
+  isValidEmail,
+  AUTH_ERRORS,
+  AUTH_ERROR_MESSAGES,
+} from '@/lib/auth';
+import {
+  authenticateUser,
+  createUser,
+  updateUser,
+  deleteUser,
+  getAllUsers,
+  getUserWithStats,
+  updateUserPassword,
+  updateUserRole,
+  getUserById,
+} from '@/lib/db/user-queries';
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+
+/** Protected admin account that cannot be modified or deleted */
+const PROTECTED_ADMIN_EMAIL = 'admin@novalojistik.com';
+
+// ============================================================================
+// AUTHENTICATION ACTIONS
+// ============================================================================
+
+/**
+ * Login action
+ * 
+ * @param credentials - Email and password
+ * @returns Success status and error message if failed
+ */
+export async function loginAction(credentials: LoginCredentials): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    // Validate input
+    if (!credentials.email || !credentials.password) {
+      return { success: false, error: 'Email and password are required' };
+    }
+
+    if (!isValidEmail(credentials.email)) {
+      return { success: false, error: 'Invalid email address' };
+    }
+
+    // Authenticate
+    const user = await authenticateUser(credentials.email, credentials.password);
+    
+    if (!user) {
+      return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.INVALID_CREDENTIALS] };
+    }
+
+    // Create session
+    await createSession(user);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[loginAction] Error:', error);
+    return { success: false, error: 'An error occurred, please try again' };
+  }
+}
+
+/**
+ * Logout action
+ * 
+ * Session destroy et - client side redirect yok.
+ * Client, AuthContext'teki logout fonksiyonundan yönlendirilecek.
+ * 
+ * Bu design seçimi: Server'da session kapanıyor,
+ * fakat yönlendirme tamamen client tarafında kontrol ediliyor
+ * ve state senkronizasyonu sağlanıyor.
+ */
+export async function logoutAction(): Promise<void> {
+  await destroySession();
+  // NOT: redirect() kullanma! Client side yönlendirme işlenir
+}
+
+/**
+ * Get current authenticated user
+ * 
+ * @returns User or null
+ */
+export async function getCurrentUserAction(): Promise<User | null> {
+  return getCurrentUser();
+}
+
+/**
+ * Get current user with stats
+ * 
+ * @returns UserWithStats or null
+ */
+export async function getCurrentUserWithStatsAction(): Promise<UserWithStats | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  
+  return getUserWithStats(user.id);
+}
+
+/**
+ * Check if current user is authenticated
+ */
+export async function isAuthenticatedAction(): Promise<boolean> {
+  const user = await getCurrentUser();
+  return user !== null;
+}
+
+/**
+ * Check if current user is admin
+ */
+export async function isAdminAction(): Promise<boolean> {
+  const user = await getCurrentUser();
+  return isAdmin(user);
+}
+
+// ============================================================================
+// USER MANAGEMENT ACTIONS (Admin Only)
+// ============================================================================
+
+/**
+ * Create a new user (admin only)
+ * 
+ * @param userData - User creation data
+ * @returns Created user or error
+ */
+export async function createUserAction(userData: CreateUserDto): Promise<{
+  success: boolean;
+  user?: User;
+  error?: string;
+}> {
+  try {
+    // Require admin
+    await requireAdmin();
+
+    // Validate email
+    if (!isValidEmail(userData.email)) {
+      return { success: false, error: 'Invalid email address' };
+    }
+
+    // Validate password
+    const passwordValidation = validatePassword(userData.password);
+    if (!passwordValidation.valid) {
+      return { success: false, error: passwordValidation.errors.join(', ') };
+    }
+
+    // Create user
+    const user = await createUser(userData);
+    
+    if (!user) {
+      return { success: false, error: 'Failed to create user' };
+    }
+
+    revalidatePath('/dashboard/settings/users');
+    return { success: true, user };
+  } catch (error: any) {
+    console.error('[createUserAction] Error:', error);
+    
+    if (error.message === 'Email already exists') {
+      return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.EMAIL_EXISTS] };
+    }
+    
+    if (error.message === 'Admin access required') {
+      return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.FORBIDDEN] };
+    }
+    
+    return { success: false, error: 'An error occurred' };
+  }
+}
+
+/**
+ * Update user profile
+ * Users can update their own profile, admins can update anyone
+ * 
+ * @param userId - User ID to update
+ * @param updates - Fields to update
+ */
+export async function updateUserAction(
+  userId: string,
+  updates: UpdateUserDto
+): Promise<{
+  success: boolean;
+  user?: User;
+  error?: string;
+}> {
+  try {
+    const currentUser = await requireAuth();
+    
+    // Users can only update their own profile unless admin
+    if (currentUser.id !== userId && currentUser.role !== 'admin') {
+      return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.FORBIDDEN] };
+    }
+
+    const user = await updateUser(userId, updates);
+    
+    if (!user) {
+      return { success: false, error: 'Update failed' };
+    }
+
+    revalidatePath('/dashboard/profile');
+    revalidatePath('/dashboard/settings');
+    return { success: true, user };
+  } catch (error: any) {
+    console.error('[updateUserAction] Error:', error);
+    return { success: false, error: 'An error occurred' };
+  }
+}
+
+/**
+ * Update user role (admin only)
+ * 
+ * Cannot modify the protected system administrator account.
+ * 
+ * @param userId - User ID
+ * @param role - New role
+ */
+export async function updateUserRoleAction(
+  userId: string,
+  role: 'admin' | 'agent'
+): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    await requireAdmin();
+    
+    // Fetch user to check if protected
+    const user = await getUserById(userId);
+    if (!user) {
+      return { success: false, error: 'User not found' };
+    }
+    
+    // Prevent modification of protected admin account
+    if (user.email === PROTECTED_ADMIN_EMAIL) {
+      return { 
+        success: false, 
+        error: 'Cannot modify system administrator account' 
+      };
+    }
+    
+    const updatedUser = await updateUserRole(userId, role);
+    
+    if (!updatedUser) {
+      return { success: false, error: 'Update failed' };
+    }
+
+    revalidatePath('/dashboard/settings/users');
+    return { success: true };
+  } catch (error: any) {
+    console.error('[updateUserRoleAction] Error:', error);
+    return { success: false, error: 'An error occurred' };
+  }
+}
+
+/**
+ * Update user password
+ * Users can update their own password, admins can update anyone
+ * 
+ * @param userId - User ID
+ * @param newPassword - New password
+ */
+export async function updatePasswordAction(
+  userId: string,
+  newPassword: string
+): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    const currentUser = await requireAuth();
+    
+    // Users can only update their own password unless admin
+    if (currentUser.id !== userId && currentUser.role !== 'admin') {
+      return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.FORBIDDEN] };
+    }
+
+    // Validate password
+    const passwordValidation = validatePassword(newPassword);
+    if (!passwordValidation.valid) {
+      return { success: false, error: passwordValidation.errors.join(', ') };
+    }
+
+    const success = await updateUserPassword(userId, newPassword);
+    
+    if (!success) {
+      return { success: false, error: 'Failed to update password' };
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[updatePasswordAction] Error:', error);
+    return { success: false, error: 'An error occurred' };
+  }
+}
+
+/**
+ * Delete user (admin only)
+ * 
+ * Cannot delete the protected system administrator account.
+ * 
+ * @param userId - User ID to delete
+ */
+export async function deleteUserAction(userId: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    const admin = await requireAdmin();
+    
+    // Prevent self-deletion
+    if (admin.id === userId) {
+      return { success: false, error: 'You cannot delete your own account' };
+    }
+
+    // Fetch user to check if protected
+    const user = await getUserById(userId);
+    if (!user) {
+      return { success: false, error: 'User not found' };
+    }
+    
+    // Prevent deletion of protected admin account
+    if (user.email === PROTECTED_ADMIN_EMAIL) {
+      return { 
+        success: false, 
+        error: 'Cannot delete system administrator account' 
+      };
+    }
+
+    const success = await deleteUser(userId);
+    
+    if (!success) {
+      return { success: false, error: 'Failed to delete user' };
+    }
+
+    revalidatePath('/dashboard/settings/users');
+    return { success: true };
+  } catch (error: any) {
+    console.error('[deleteUserAction] Error:', error);
+    return { success: false, error: 'An error occurred' };
+  }
+}
+
+/**
+ * Get all users (admin only)
+ * 
+ * @returns Array of users
+ */
+export async function getAllUsersAction(): Promise<User[]> {
+  try {
+    await requireAdmin();
+    return getAllUsers();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Get user profile with stats
+ * 
+ * @param userId - User ID (optional, defaults to current user)
+ */
+export async function getUserProfileAction(userId?: string): Promise<UserWithStats | null> {
+  try {
+    const currentUser = await requireAuth();
+    const targetId = userId || currentUser.id;
+    
+    return getUserWithStats(targetId);
+  } catch {
+    return null;
+  }
+}

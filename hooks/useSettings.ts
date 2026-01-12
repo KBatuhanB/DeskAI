@@ -155,7 +155,7 @@ export function useSettings(): UseSettingsReturn {
       setLastSyncedAt(lastSync);
     } catch (err) {
       console.error('[useSettings] Initialization error:', err);
-      setError('Ayarlar yüklenirken bir hata oluştu');
+      setError('An error occurred while loading settings');
     } finally {
       setIsLoading(false);
     }
@@ -211,12 +211,12 @@ export function useSettings(): UseSettingsReturn {
         const start = newSettings.quietHours.startTime;
         const end = newSettings.quietHours.endTime;
         if (!start || !end) {
-          throw new Error('Sessiz saatler için başlangıç ve bitiş saati gerekli');
+          throw new Error('Start and end time required for quiet hours');
         }
       }
 
       if (!safeLocalStorageSet(SETTINGS_STORAGE_KEYS.NOTIFICATIONS, newSettings)) {
-        throw new Error('Ayarlar kaydedilemedi');
+        throw new Error('Could not save settings');
       }
 
       const syncTime = new Date().toISOString();
@@ -307,7 +307,7 @@ export function useSettings(): UseSettingsReturn {
       
       // Validate import data structure
       if (!parsed.version || !parsed.notifications || !parsed.appearance) {
-        throw new Error('Geçersiz ayar dosyası formatı');
+        throw new Error('Invalid settings file format');
       }
 
       // Merge with defaults to ensure all fields exist
@@ -331,7 +331,7 @@ export function useSettings(): UseSettingsReturn {
       return true;
     } catch (err) {
       console.error('[useSettings] Import failed:', err);
-      setError('Ayarlar içe aktarılamadı: Geçersiz format');
+      setError('Could not import settings: Invalid format');
       return false;
     }
   }, []);

@@ -17,7 +17,10 @@
     "test:db": "tsx --env-file=.env.local scripts/test-db.ts",
     "inspect:db": "tsx --env-file=.env.local scripts/inspect-db.ts",
     "test:order": "tsx --env-file=.env.local scripts/test-order-lookup.ts",
-    "analyze:bulk": "tsx --env-file=.env.local scripts/bulk-analyze.ts"
+    "analyze:bulk": "tsx --env-file=.env.local scripts/bulk-analyze.ts",
+    "create:admin": "tsx --env-file=.env.local scripts/create-admin.ts",
+    "init:admin-stats": "tsx --env-file=.env.local scripts/init-admin-stats.ts",
+    "init:sessions": "tsx --env-file=.env.local scripts/init-sessions-table.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.81",

@@ -11,10 +11,10 @@ import { extractEntities } from '../lib/ai/entity-extractor';
 const testMessages = [
   'Item arrived late — can I get a partial refund for delay? ORD-11011',
   'My order #ORD-12345 has not arrived yet',
-  'sipariş numarası 12345 nerede?',
+  'order number 12345 where is it?',
   'Where is my order 123456789?',
   'Order ORD_54321 tracking number AB123456789TR',
-  'Kargom ne zaman gelecek? ORD11011',
+  'When will my package arrive? ORD11011',
   'I ordered on 15/01/2024 and still waiting',
 ];
 

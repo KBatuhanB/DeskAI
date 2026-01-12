@@ -95,16 +95,16 @@ describe('Settings Page - Rendering', () => {
     render(<SettingsPage />);
     
     // Use level: 1 to specifically find h1
-    expect(screen.getByRole('heading', { name: /ayarlar/i, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /settings/i, level: 1 })).toBeInTheDocument();
   });
 
   it('should render all tab triggers', () => {
     render(<SettingsPage />);
     
-    expect(screen.getByRole('tab', { name: /profil/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /bildirimler/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /görünüm/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /güvenlik/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /profile/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /notifications/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /appearance/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /security/i })).toBeInTheDocument();
   });
 
   it('should render action buttons', () => {
@@ -113,9 +113,9 @@ describe('Settings Page - Rendering', () => {
     // Action buttons are hidden on mobile (hidden md:flex)
     // They exist in DOM but are hidden by CSS on small screens
     // We can check they exist in the document even if not visible
-    const exportBtn = screen.queryByText(/dışa aktar/i);
-    const importBtn = screen.queryByText(/içe aktar/i);
-    const resetBtn = screen.queryByText(/sıfırla/i);
+    const exportBtn = screen.queryByText(/export/i);
+    const importBtn = screen.queryByText(/import/i);
+    const resetBtn = screen.queryByText(/reset/i);
     
     // At least one should be in the document (even if hidden)
     // If they're all null, the component structure is wrong
@@ -126,9 +126,9 @@ describe('Settings Page - Rendering', () => {
   it('should render profile tab content by default', () => {
     render(<SettingsPage />);
     
-    expect(screen.getByText(/kişisel bilgiler/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/ad soyad/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/e-posta/i)).toBeInTheDocument();
+    expect(screen.getByText(/personal information/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
   });
 });
 
@@ -140,12 +140,12 @@ describe('Settings Page - Tab Navigation', () => {
   it('should switch to notifications tab', async () => {
     render(<SettingsPage />);
     
-    const notificationsTab = screen.getByRole('tab', { name: /bildirimler/i });
+    const notificationsTab = screen.getByRole('tab', { name: /notifications/i });
     await userEvent.click(notificationsTab);
     
     await waitFor(() => {
       // Use getAllByText since there may be multiple elements
-      const elements = screen.getAllByText(/e-posta bildirimleri/i);
+      const elements = screen.getAllByText(/email notifications/i);
       expect(elements.length).toBeGreaterThan(0);
     });
   });
@@ -153,34 +153,34 @@ describe('Settings Page - Tab Navigation', () => {
   it('should switch to appearance tab', async () => {
     render(<SettingsPage />);
     
-    const appearanceTab = screen.getByRole('tab', { name: /görünüm/i });
+    const appearanceTab = screen.getByRole('tab', { name: /appearance/i });
     await userEvent.click(appearanceTab);
     
     await waitFor(() => {
       // Look for theme section heading or theme options
-      expect(screen.getByText('Açık')).toBeInTheDocument();
+      expect(screen.getByText('Light')).toBeInTheDocument();
     });
   });
 
   it('should switch to security tab', async () => {
     render(<SettingsPage />);
     
-    const securityTab = screen.getByRole('tab', { name: /güvenlik/i });
+    const securityTab = screen.getByRole('tab', { name: /security/i });
     await userEvent.click(securityTab);
     
     await waitFor(() => {
       // Look for specific security section content
-      expect(screen.getByText(/Şifre Değiştir/i)).toBeInTheDocument();
+      expect(screen.getByText(/Change Password/i)).toBeInTheDocument();
     });
   });
 
   it('should highlight active tab', async () => {
     render(<SettingsPage />);
     
-    const profileTab = screen.getByRole('tab', { name: /profil/i });
+    const profileTab = screen.getByRole('tab', { name: /profile/i });
     expect(profileTab).toHaveAttribute('data-state', 'active');
     
-    const notificationsTab = screen.getByRole('tab', { name: /bildirimler/i });
+    const notificationsTab = screen.getByRole('tab', { name: /notifications/i });
     await userEvent.click(notificationsTab);
     
     await waitFor(() => {
@@ -198,22 +198,22 @@ describe('Settings Page - Profile Tab', () => {
   it('should render profile form fields', () => {
     render(<SettingsPage />);
     
-    expect(screen.getByLabelText(/ad soyad/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/e-posta/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/telefon/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/departman/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/phone/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/department/i)).toBeInTheDocument();
   });
 
   it('should render regional settings', () => {
     render(<SettingsPage />);
     
-    expect(screen.getByText(/bölgesel ayarlar/i)).toBeInTheDocument();
+    expect(screen.getByText(/regional settings/i)).toBeInTheDocument();
   });
 
   it('should render save button', () => {
     render(<SettingsPage />);
     
-    expect(screen.getByRole('button', { name: /değişiklikleri kaydet/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
   });
 
   it('should allow editing name field', async () => {
@@ -257,7 +257,7 @@ describe('Settings Page - Notifications Tab', () => {
   it('should render desktop notification section', async () => {
     await waitFor(() => {
       // Use getAllByText since there can be multiple matching elements (title + description)
-      const elements = screen.getAllByText(/masaüstü bildirimleri/i);
+      const elements = screen.getAllByText(/desktop notifications/i);
       expect(elements.length).toBeGreaterThan(0);
     });
   });
@@ -265,7 +265,7 @@ describe('Settings Page - Notifications Tab', () => {
   it('should render quiet hours section', async () => {
     await waitFor(() => {
       // Use getAllByText since there can be multiple matching elements (title + label)
-      const elements = screen.getAllByText(/sessiz saatler/i);
+      const elements = screen.getAllByText(/quiet hours/i);
       expect(elements.length).toBeGreaterThan(0);
     });
   });
@@ -278,50 +278,50 @@ describe('Settings Page - Notifications Tab', () => {
 describe('Settings Page - Appearance Tab', () => {
   beforeEach(async () => {
     render(<SettingsPage />);
-    const appearanceTab = screen.getByRole('tab', { name: /görünüm/i });
+    const appearanceTab = screen.getByRole('tab', { name: /appearance/i });
     await userEvent.click(appearanceTab);
   });
 
   it('should render theme options', async () => {
     await waitFor(() => {
-      expect(screen.getByText('Açık')).toBeInTheDocument();
-      expect(screen.getByText('Koyu')).toBeInTheDocument();
-      expect(screen.getByText('Sistem')).toBeInTheDocument();
+      expect(screen.getByText('Light')).toBeInTheDocument();
+      expect(screen.getByText('Dark')).toBeInTheDocument();
+      expect(screen.getByText('System')).toBeInTheDocument();
     });
   });
 
   it('should render font size selector', async () => {
     await waitFor(() => {
       // Use getAllByText since there can be multiple matching elements (title + description)
-      const elements = screen.getAllByText(/yazı boyutu/i);
+      const elements = screen.getAllByText(/font size/i);
       expect(elements.length).toBeGreaterThan(0);
     });
   });
 
   it('should render compact mode toggle', async () => {
     await waitFor(() => {
-      expect(screen.getByText(/kompakt mod/i)).toBeInTheDocument();
+      expect(screen.getByText(/compact mode/i)).toBeInTheDocument();
     });
   });
 
   it('should render reduced motion toggle', async () => {
     await waitFor(() => {
-      expect(screen.getByText(/animasyonları azalt/i)).toBeInTheDocument();
+      expect(screen.getByText(/reduce animations/i)).toBeInTheDocument();
     });
   });
 
   it('should render high contrast toggle', async () => {
     await waitFor(() => {
-      expect(screen.getByText(/yüksek kontrast/i)).toBeInTheDocument();
+      expect(screen.getByText(/high contrast/i)).toBeInTheDocument();
     });
   });
 
   it('should call updateTheme when theme is selected', async () => {
     await waitFor(() => {
-      expect(screen.getByText('Koyu')).toBeInTheDocument();
+      expect(screen.getByText('Dark')).toBeInTheDocument();
     });
     
-    const darkButton = screen.getByText('Koyu').closest('button');
+    const darkButton = screen.getByText('Dark').closest('button');
     if (darkButton) {
       await userEvent.click(darkButton);
       expect(mockUpdateTheme).toHaveBeenCalledWith('dark');
@@ -336,13 +336,13 @@ describe('Settings Page - Appearance Tab', () => {
 describe('Settings Page - Security Tab', () => {
   beforeEach(async () => {
     render(<SettingsPage />);
-    const securityTab = screen.getByRole('tab', { name: /güvenlik/i });
+    const securityTab = screen.getByRole('tab', { name: /security/i });
     await userEvent.click(securityTab);
   });
 
   it('should render password section', async () => {
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /şifre değiştir/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /change password/i })).toBeInTheDocument();
     });
   });
 
@@ -356,27 +356,27 @@ describe('Settings Page - Security Tab', () => {
 
   it('should render active sessions section', async () => {
     await waitFor(() => {
-      expect(screen.getByText(/aktif oturumlar/i)).toBeInTheDocument();
+      expect(screen.getByText(/active sessions/i)).toBeInTheDocument();
     });
   });
 
   it('should render danger zone', async () => {
     await waitFor(() => {
-      expect(screen.getByText(/tehlikeli bölge/i)).toBeInTheDocument();
+      expect(screen.getByText(/danger zone/i)).toBeInTheDocument();
     });
   });
 
   it('should show password form when change button clicked', async () => {
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /şifre değiştir/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /change password/i })).toBeInTheDocument();
     });
     
-    const changeButton = screen.getByRole('button', { name: /şifre değiştir/i });
+    const changeButton = screen.getByRole('button', { name: /change password/i });
     await userEvent.click(changeButton);
     
     await waitFor(() => {
-      expect(screen.getByLabelText(/mevcut şifre/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/yeni şifre$/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/current password/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/new password$/i)).toBeInTheDocument();
     });
   });
 });
@@ -389,7 +389,7 @@ describe('Settings Page - Action Buttons', () => {
   it('should call resetToDefaults when reset button clicked', async () => {
     render(<SettingsPage />);
     
-    const resetButton = screen.getByRole('button', { name: /sıfırla/i });
+    const resetButton = screen.getByRole('button', { name: /reset/i });
     await userEvent.click(resetButton);
     
     expect(mockResetToDefaults).toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe('Settings Page - Action Buttons', () => {
   it('should call exportSettings when export button clicked', async () => {
     render(<SettingsPage />);
     
-    const exportButton = screen.getByRole('button', { name: /dışa aktar/i });
+    const exportButton = screen.getByRole('button', { name: /export/i });
     await userEvent.click(exportButton);
     
     expect(mockExportSettings).toHaveBeenCalled();
@@ -414,7 +414,7 @@ describe('Settings Page - Accessibility', () => {
     render(<SettingsPage />);
     
     const h1 = screen.getByRole('heading', { level: 1 });
-    expect(h1).toHaveTextContent(/ayarlar/i);
+    expect(h1).toHaveTextContent(/settings/i);
   });
 
   it('should have accessible tab list', () => {
@@ -427,8 +427,8 @@ describe('Settings Page - Accessibility', () => {
   it('should have labeled form inputs', () => {
     render(<SettingsPage />);
     
-    const nameInput = screen.getByLabelText(/ad soyad/i);
-    const emailInput = screen.getByLabelText(/e-posta/i);
+    const nameInput = screen.getByLabelText(/full name/i);
+    const emailInput = screen.getByLabelText(/email/i);
     
     expect(nameInput).toHaveAccessibleName();
     expect(emailInput).toHaveAccessibleName();
@@ -437,7 +437,7 @@ describe('Settings Page - Accessibility', () => {
   it('should have accessible buttons', () => {
     render(<SettingsPage />);
     
-    const saveButton = screen.getByRole('button', { name: /değişiklikleri kaydet/i });
+    const saveButton = screen.getByRole('button', { name: /save changes/i });
     expect(saveButton).toBeInTheDocument();
   });
 });

@@ -429,3 +429,235 @@ function extractTrackingFromMessage(text: string): string | null {
   return null;
 }
 
+// ============================================================================
+// ANALYTICS QUERIES
+// ============================================================================
+
+/**
+ * Detaylı analytics verileri için interface
+ */
+export interface DetailedAnalytics {
+  // Müşteri metrikleri
+  total_customers: number;
+  repeat_customers: number;
+  new_customers_this_month: number;
+  
+  // Performans metrikleri
+  response_time_goal_progress: number;
+  resolution_goal_progress: number;
+  
+  // AI metrikleri
+  ai_suggestions_used: number;
+  ai_accuracy_rate: number;
+  ai_avg_confidence: number;
+  
+  // Zaman bazlı dağılımlar
+  hourly_distribution: Array<{ hour: string; count: number }>;
+  weekly_distribution: Array<{ day: string; count: number }>;
+  
+  // Trend verileri
+  resolution_rate_change: number;
+  response_time_change: number;
+  ai_resolution_change: number;
+  urgent_ticket_change: number;
+}
+
+/**
+ * Analytics sayfası için detaylı istatistikleri hesaplar
+ * Gerçek verilerden yola çıkar, hiç mock data kullanmaz
+ * 
+ * @returns Detaylı analytics verileri
+ */
+export async function getDetailedAnalytics(): Promise<DetailedAnalytics> {
+  try {
+    // Tüm ticketları çek
+    const { data: allTickets, error } = await supabase
+      .from('Mail')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw new Error(handleSupabaseError(error));
+
+    const tickets = ((allTickets as TicketRow[]) || []).map(normalizeTicket);
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    // ========================================================================
+    // Müşteri Metrikleri (Benzersiz email bazlı)
+    // ========================================================================
+    const uniqueEmails = new Set(tickets.map(t => t.customer_email?.toLowerCase()).filter(Boolean));
+    const totalCustomers = uniqueEmails.size;
+
+    // Tekrar eden müşteriler (birden fazla ticket açan)
+    const emailCounts = new Map<string, number>();
+    tickets.forEach(t => {
+      if (t.customer_email) {
+        const email = t.customer_email.toLowerCase();
+        emailCounts.set(email, (emailCounts.get(email) || 0) + 1);
+      }
+    });
+    const repeatCustomers = Array.from(emailCounts.values()).filter(count => count > 1).length;
+
+    // Bu ay yeni müşteriler
+    const newThisMonth = tickets.filter(t => {
+      const ticketDate = new Date(t.created_at);
+      return ticketDate >= monthStart && t.customer_email;
+    }).length;
+
+    // ========================================================================
+    // Performans Hedefleri (Son 30 gün bazlı)
+    // ========================================================================
+    const recentTickets = tickets.filter(t => new Date(t.created_at) >= thirtyDaysAgo);
+    const resolvedRecent = recentTickets.filter(t => t.status === 'closed').length;
+    const resolutionGoalProgress = recentTickets.length > 0 
+      ? Math.round((resolvedRecent / recentTickets.length) * 100)
+      : 0;
+
+    // Ortalama yanıt süresi hedefi (24 saat içinde yanıt oranı)
+    const respondedQuickly = recentTickets.filter(t => {
+      if (t.resolved_at) {
+        const responseTime = new Date(t.resolved_at).getTime() - new Date(t.created_at).getTime();
+        const hoursToResolve = responseTime / (1000 * 60 * 60);
+        return hoursToResolve <= 24;
+      }
+      return false;
+    }).length;
+    const responseTimeGoalProgress = recentTickets.length > 0
+      ? Math.round((respondedQuickly / recentTickets.length) * 100)
+      : 0;
+
+    // ========================================================================
+    // AI Metrikleri
+    // ========================================================================
+    const aiSuggestionsUsed = tickets.filter(t => 
+      t.ai_suggested_reply && t.ai_suggested_reply.length > 0
+    ).length;
+
+    // AI başarı oranı: AI önerisi olan ve çözülmüş ticketlar
+    const aiSuggested = tickets.filter(t => t.ai_suggested_reply && t.ai_suggested_reply.length > 0);
+    const aiSuccessful = aiSuggested.filter(t => t.status === 'closed').length;
+    const aiAccuracyRate = aiSuggested.length > 0
+      ? Number(((aiSuccessful / aiSuggested.length) * 100).toFixed(1))
+      : 0;
+
+    // Ortalama AI confidence (confidence > 0 olanlardan)
+    const ticketsWithConfidence = tickets.filter(t => 
+      t.ai_confidence && t.ai_confidence > 0
+    );
+    const avgConfidence = ticketsWithConfidence.length > 0
+      ? Number((ticketsWithConfidence.reduce((sum, t) => sum + (t.ai_confidence || 0), 0) / ticketsWithConfidence.length).toFixed(2))
+      : 0;
+
+    // ========================================================================
+    // Saatlik Dağılım (24 saat)
+    // ========================================================================
+    const hourlyDistribution = Array.from({ length: 24 }, (_, hour) => {
+      const count = tickets.filter(t => {
+        const ticketHour = new Date(t.created_at).getHours();
+        return ticketHour === hour;
+      }).length;
+      
+      return {
+        hour: `${hour.toString().padStart(2, '0')}:00`,
+        count
+      };
+    });
+
+    // ========================================================================
+    // Haftalık Dağılım (Pazar-Cumartesi)
+    // ========================================================================
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const weeklyDistribution = Array.from({ length: 7 }, (_, dayIndex) => {
+      const count = tickets.filter(t => {
+        const ticketDay = new Date(t.created_at).getDay();
+        return ticketDay === dayIndex;
+      }).length;
+      
+      return {
+        day: dayNames[dayIndex],
+        count
+      };
+    });
+
+    // ========================================================================
+    // Trend Değişimleri (Son 30 gün vs Önceki 30 gün karşılaştırması)
+    // ========================================================================
+    const last30Days = tickets.filter(t => new Date(t.created_at) >= thirtyDaysAgo);
+    const previous30Days = tickets.filter(t => {
+      const date = new Date(t.created_at);
+      return date >= sixtyDaysAgo && date < thirtyDaysAgo;
+    });
+
+    // Resolution rate değişimi
+    const currentResolutionRate = last30Days.length > 0
+      ? (last30Days.filter(t => t.status === 'closed').length / last30Days.length) * 100
+      : 0;
+    const previousResolutionRate = previous30Days.length > 0
+      ? (previous30Days.filter(t => t.status === 'closed').length / previous30Days.length) * 100
+      : 0;
+    const resolutionRateChange = Number((currentResolutionRate - previousResolutionRate).toFixed(1));
+
+    // Response time değişimi (ortalama çözüm süresi)
+    const calcAvgResponseTime = (ticketList: Ticket[]) => {
+      const resolved = ticketList.filter(t => t.resolved_at && t.status === 'closed');
+      if (resolved.length === 0) return 0;
+      
+      const totalMinutes = resolved.reduce((sum, t) => {
+        const responseTime = new Date(t.resolved_at!).getTime() - new Date(t.created_at).getTime();
+        return sum + (responseTime / (1000 * 60));
+      }, 0);
+      
+      return totalMinutes / resolved.length;
+    };
+    
+    const currentAvgResponseTime = calcAvgResponseTime(last30Days);
+    const previousAvgResponseTime = calcAvgResponseTime(previous30Days);
+    const responseTimeChange = previousAvgResponseTime > 0
+      ? Number((((currentAvgResponseTime - previousAvgResponseTime) / previousAvgResponseTime) * 100).toFixed(1))
+      : 0;
+
+    // AI resolution değişimi
+    const currentAIRate = last30Days.length > 0
+      ? (last30Days.filter(t => t.ai_suggested_reply && t.status === 'closed').length / last30Days.length) * 100
+      : 0;
+    const previousAIRate = previous30Days.length > 0
+      ? (previous30Days.filter(t => t.ai_suggested_reply && t.status === 'closed').length / previous30Days.length) * 100
+      : 0;
+    const aiResolutionChange = Number((currentAIRate - previousAIRate).toFixed(1));
+
+    // Urgent ticket değişimi
+    const currentUrgentRate = last30Days.length > 0
+      ? (last30Days.filter(t => t.ai_priority === 'urgent').length / last30Days.length) * 100
+      : 0;
+    const previousUrgentRate = previous30Days.length > 0
+      ? (previous30Days.filter(t => t.ai_priority === 'urgent').length / previous30Days.length) * 100
+      : 0;
+    const urgentTicketChange = Number((currentUrgentRate - previousUrgentRate).toFixed(1));
+
+    return {
+      total_customers: totalCustomers,
+      repeat_customers: repeatCustomers,
+      new_customers_this_month: newThisMonth,
+      
+      response_time_goal_progress: responseTimeGoalProgress,
+      resolution_goal_progress: resolutionGoalProgress,
+      
+      ai_suggestions_used: aiSuggestionsUsed,
+      ai_accuracy_rate: aiAccuracyRate,
+      ai_avg_confidence: avgConfidence,
+      
+      hourly_distribution: hourlyDistribution,
+      weekly_distribution: weeklyDistribution,
+      
+      resolution_rate_change: resolutionRateChange,
+      response_time_change: responseTimeChange,
+      ai_resolution_change: aiResolutionChange,
+      urgent_ticket_change: urgentTicketChange,
+    };
+  } catch (error) {
+    console.error('[getDetailedAnalytics] Error:', error);
+    throw error;
+  }
+}

@@ -251,7 +251,7 @@ export function useNotifications(): UseNotificationsReturn {
         console.log('[useNotifications] Subscribe status:', status);
         
         if (status === 'SUBSCRIBED') {
-          console.log('[useNotifications] ✅ Mail tablosuna başarıyla abone olundu (Realtime)');
+          console.log('[useNotifications] ✅ Successfully subscribed to mail table (Realtime)');
           setIsConnected(true);
           setConnectionMode('realtime');
           

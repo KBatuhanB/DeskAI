@@ -42,6 +42,8 @@ import {
   updateUserPassword,
   updateUserRole,
   getUserById,
+  getUserProfileAnalytics,
+  UserProfileAnalytics,
 } from '@/lib/db/user-queries';
 
 // ============================================================================
@@ -397,5 +399,91 @@ export async function getUserProfileAction(userId?: string): Promise<UserWithSta
     return getUserWithStats(targetId);
   } catch {
     return null;
+  }
+}
+/**
+ * Kullanıcının profil sayfası için detaylı analytics verilerini getirir
+ * Gerçek ticket verilerinden hesaplanır
+ * 
+ * @param userId - User ID (optional, defaults to current user)
+ */
+export async function getUserProfileAnalyticsAction(userId?: string): Promise<UserProfileAnalytics | null> {
+  try {
+    const currentUser = await requireAuth();
+    const targetId = userId || currentUser.id;
+    
+    return getUserProfileAnalytics(targetId);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Update user avatar
+ * Uploads image to Supabase storage and updates user record
+ * 
+ * @param file - Image file as base64 data URL
+ * @returns Success status and avatar URL or error message
+ */
+export async function updateUserAvatarAction(file: string): Promise<{
+  success: boolean;
+  avatarUrl?: string;
+  error?: string;
+}> {
+  try {
+    const currentUser = await requireAuth();
+    
+    // Extract file extension and data from base64
+    const matches = file.match(/^data:image\/(\w+);base64,(.+)$/);
+    if (!matches) {
+      return { success: false, error: 'Invalid image format' };
+    }
+    
+    const [, ext, base64Data] = matches;
+    const fileName = `${currentUser.id}.${ext}`;
+    
+    // Convert base64 to buffer
+    const buffer = Buffer.from(base64Data, 'base64');
+    
+    // Import supabase here to avoid issues
+    const { supabaseAdmin } = await import('@/lib/db/supabase');
+    
+    // Upload to Supabase storage
+    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
+      .from('avatars')
+      .upload(fileName, buffer, {
+        contentType: `image/${ext}`,
+        upsert: true, // Replace if exists
+      });
+    
+    if (uploadError) {
+      console.error('[updateUserAvatarAction] Upload error:', uploadError);
+      return { success: false, error: 'Failed to upload image' };
+    }
+    
+    // Get public URL
+    const { data: { publicUrl } } = supabaseAdmin.storage
+      .from('avatars')
+      .getPublicUrl(fileName);
+    
+    // Update user record
+    const { error: updateError } = await supabaseAdmin
+      .from('users')
+      .update({ avatar_url: publicUrl })
+      .eq('id', currentUser.id);
+    
+    if (updateError) {
+      console.error('[updateUserAvatarAction] Update error:', updateError);
+      return { success: false, error: 'Failed to update user record' };
+    }
+    
+    // Revalidate paths to refresh data
+    revalidatePath('/dashboard/profile');
+    revalidatePath('/dashboard/settings');
+    
+    return { success: true, avatarUrl: publicUrl };
+  } catch (error: any) {
+    console.error('[updateUserAvatarAction] Error:', error);
+    return { success: false, error: 'An error occurred while updating avatar' };
   }
 }

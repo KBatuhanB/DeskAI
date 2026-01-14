@@ -11,8 +11,9 @@
  * - Conversation memory support (up to 20 messages)
  * 
  * Security Features:
+ * - Zod schema validation
  * - Input sanitization
- * - Rate limiting (via cost tracker)
+ * - Rate limiting (via cost tracker + IP-based)
  * - Error handling with safe messages
  * - Message history validation
  * 
@@ -22,7 +23,7 @@
 import { streamText } from 'ai';
 import { openaiProvider, AI_MODELS, isOpenAIConfigured } from '@/lib/ai';
 import { costTracker } from '@/lib/ai/cost-tracker';
-import { sanitizeInput } from '@/lib/utils/sanitize';
+import { sanitizeInput, aiChatRequestSchema, safeValidateInput, formatValidationErrors } from '@/lib/utils/sanitize';
 import { analyzeQueryIntent } from '@/lib/ai/vector/hybrid-router';
 import { semanticSearch } from '@/lib/ai/vector/semantic-search';
 import { getOrderByOrderId } from '@/lib/db/queries';
@@ -36,6 +37,40 @@ export const maxDuration = 30;
 const MAX_HISTORY_MESSAGES = 20;
 // Maximum content length per message
 const MAX_MESSAGE_LENGTH = 5000;
+
+// ============================================================================
+// SIMPLE IN-MEMORY RATE LIMITER (Edge-compatible)
+// ============================================================================
+
+/**
+ * Edge-compatible rate limiter using Map
+ * Note: In production, use Redis or Cloudflare KV for distributed limiting
+ */
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkEdgeRateLimit(ip: string, maxRequests = 30, windowMs = 60000): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+
+  // Cleanup old entries periodically (every 100 requests)
+  if (rateLimitMap.size > 1000) {
+    for (const [key, val] of rateLimitMap.entries()) {
+      if (val.resetAt < now) rateLimitMap.delete(key);
+    }
+  }
+
+  if (!entry || entry.resetAt < now) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+
+  if (entry.count >= maxRequests) {
+    return false;
+  }
+
+  entry.count++;
+  return true;
+}
 
 /**
  * Build RAG context from search results and order data
@@ -196,35 +231,69 @@ function validateHistory(history: unknown): ChatMessage[] {
 }
 
 /**
+ * Get client IP from request headers (Edge-compatible)
+ */
+function getClientIP(request: Request): string {
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  const realIp = request.headers.get('x-real-ip');
+  const cfConnectingIp = request.headers.get('cf-connecting-ip');
+  
+  return cfConnectingIp || 
+    (forwardedFor?.split(',')[0]?.trim()) || 
+    realIp || 
+    'unknown';
+}
+
+/**
  * POST handler for AI chat
  */
 export async function POST(request: Request) {
   try {
-    // Parse and validate request
-    const body: ChatRequest = await request.json();
-    const { message, context = 'support_assistant', history } = body;
-
-    // Sanitize input
-    const sanitizedMessage = sanitizeInput(message?.trim() || '');
-
-    if (!sanitizedMessage) {
+    // =========================================================================
+    // RATE LIMITING (Edge-compatible)
+    // =========================================================================
+    const clientIP = getClientIP(request);
+    if (!checkEdgeRateLimit(clientIP, 30, 60000)) {
       return new Response(
-        JSON.stringify({ error: 'Message is required' }),
+        JSON.stringify({ 
+          error: 'Too many requests',
+          reply: 'Rate limit exceeded. Please wait a moment before trying again.'
+        }),
+        { 
+          status: 429, 
+          headers: { 
+            'Content-Type': 'application/json',
+            'Retry-After': '60'
+          } 
+        }
+      );
+    }
+
+    // =========================================================================
+    // REQUEST VALIDATION (Zod Schema)
+    // =========================================================================
+    const body = await request.json();
+    const validation = safeValidateInput(aiChatRequestSchema, body);
+    
+    if (!validation.success) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid request',
+          details: formatValidationErrors(validation.error)
+        }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
-    // Length validation (prevent abuse)
-    if (sanitizedMessage.length > MAX_MESSAGE_LENGTH) {
-      return new Response(
-        JSON.stringify({ error: `Message too long. Maximum ${MAX_MESSAGE_LENGTH} characters allowed.` }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    const { message, context = 'support_assistant', history } = validation.data;
 
-    // Validate and sanitize history
+    // Validate and sanitize history (additional layer)
     const validatedHistory = validateHistory(history);
 
+    // =========================================================================
+    // SERVICE AVAILABILITY CHECKS
+    // =========================================================================
+    
     // Check if OpenAI is configured
     if (!isOpenAIConfigured()) {
       return new Response(
@@ -248,7 +317,7 @@ export async function POST(request: Request) {
     }
 
     // Build RAG context from query
-    const { context: ragContext, hasOrderData, hasKnowledgeBase, intent } = await buildRAGContext(sanitizedMessage);
+    const { context: ragContext, hasOrderData, hasKnowledgeBase, intent } = await buildRAGContext(message);
     
     // Get dynamic system prompt with RAG context
     const systemPrompt = getSystemPrompt(ragContext, hasOrderData, hasKnowledgeBase);
@@ -269,7 +338,7 @@ export async function POST(request: Request) {
     // Add the current message
     messages.push({
       role: 'user',
-      content: sanitizedMessage,
+      content: message,
     });
 
     // Generate streaming response with conversation history

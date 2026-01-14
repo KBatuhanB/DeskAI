@@ -206,10 +206,10 @@ export const validationSchemas = {
   ticketStatus: z.enum(['open', 'in_progress', 'closed']),
 
   /** Sentiment validation */
-  sentiment: z.enum(['positive', 'neutral', 'negative']),
+  sentiment: z.enum(['angry', 'neutral', 'satisfied', 'potential']),
 
   /** Priority validation */
-  priority: z.enum(['low', 'medium', 'high', 'urgent']),
+  priority: z.enum(['urgent', 'high', 'normal', 'low']),
 
   /** Page number validation */
   pageNumber: z.coerce.number().int().min(1).default(1),
@@ -274,6 +274,183 @@ export const aiStreamRequestSchema = z.object({
     content: z.string().max(10000),
   })).optional(),
 });
+
+// ============================================================================
+// AUTHENTICATION SCHEMAS
+// ============================================================================
+
+/**
+ * Login credentials schema
+ * - Email must be valid format
+ * - Password must be 6-128 characters
+ */
+export const loginSchema = z.object({
+  email: z.string()
+    .min(1, 'Email is required')
+    .email('Invalid email format')
+    .max(255, 'Email too long')
+    .transform(s => s.toLowerCase().trim()),
+  password: z.string()
+    .min(6, 'Password must be at least 6 characters')
+    .max(128, 'Password too long'),
+});
+
+/**
+ * Create user schema (admin only)
+ */
+export const createUserSchema = z.object({
+  email: z.string()
+    .min(1, 'Email is required')
+    .email('Invalid email format')
+    .max(255, 'Email too long')
+    .transform(s => s.toLowerCase().trim()),
+  password: z.string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password too long')
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      'Password must contain uppercase, lowercase, and number'
+    ),
+  name: z.string()
+    .min(1, 'Name is required')
+    .max(100, 'Name too long')
+    .transform(s => sanitizeInput(s, { maxLength: 100 })),
+  role: z.enum(['user', 'admin']).default('user'),
+});
+
+/**
+ * Update password schema
+ */
+export const updatePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string()
+    .min(8, 'New password must be at least 8 characters')
+    .max(128, 'Password too long')
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      'Password must contain uppercase, lowercase, and number'
+    ),
+  confirmPassword: z.string(),
+}).refine(data => data.newPassword === data.confirmPassword, {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
+});
+
+// ============================================================================
+// AI CHAT SCHEMAS
+// ============================================================================
+
+/**
+ * AI chat message schema
+ */
+export const chatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string()
+    .min(1, 'Content is required')
+    .max(10000, 'Message too long'),
+});
+
+/**
+ * AI chat request schema
+ */
+export const aiChatRequestSchema = z.object({
+  message: z.string()
+    .min(1, 'Message is required')
+    .max(5000, 'Message too long')
+    .transform(s => sanitizeInput(s, { maxLength: 5000 })),
+  context: z.enum(['support_assistant', 'general']).optional().default('support_assistant'),
+  history: z.array(chatMessageSchema).max(20, 'Too many messages in history').optional(),
+});
+
+/**
+ * AI reply stream request schema (for ticket reply generation)
+ */
+export const aiReplyStreamSchema = z.object({
+  ticketId: validationSchemas.ticketId,
+  customerMessage: z.string()
+    .min(1, 'Customer message is required')
+    .max(10000, 'Message too long'),
+  customerName: z.string().max(200).default('Müşterimiz'),
+  sentiment: z.enum(['angry', 'neutral', 'satisfied', 'potential']).default('neutral'),
+  priority: z.enum(['urgent', 'high', 'normal', 'low']).default('normal'),
+  ticketStatus: z.enum(['open', 'in_progress', 'closed']).default('open'),
+});
+
+// ============================================================================
+// EVALUATION SCHEMAS
+// ============================================================================
+
+/**
+ * Evaluation test case schema
+ */
+export const testCaseSchema = z.object({
+  name: z.string()
+    .min(1, 'Name is required')
+    .max(200, 'Name too long'),
+  category: z.string()
+    .min(1, 'Category is required')
+    .max(100, 'Category too long'),
+  question: z.string()
+    .min(10, 'Question must be at least 10 characters')
+    .max(5000, 'Question too long'),
+  ground_truth: z.string()
+    .min(10, 'Ground truth must be at least 10 characters')
+    .max(10000, 'Ground truth too long'),
+  order_id: z.string().max(50).optional().nullable(),
+  metadata: z.any().optional(),
+});
+
+/**
+ * Evaluation run schema
+ */
+export const evaluationRunSchema = z.object({
+  name: z.string()
+    .min(1, 'Name is required')
+    .max(200, 'Name too long')
+    .optional(),
+  testCaseIds: z.array(z.string().uuid()).min(1, 'At least one test case required'),
+  forceReEvaluate: z.boolean().default(false),
+});
+
+// ============================================================================
+// QUERY PARAMETER SCHEMAS
+// ============================================================================
+
+/**
+ * Pagination query parameters
+ */
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  sortBy: z.string().max(50).optional(),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+});
+
+/**
+ * Date range filter schema
+ */
+export const dateRangeSchema = z.object({
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+}).refine(
+  data => {
+    if (data.startDate && data.endDate) {
+      return new Date(data.startDate) <= new Date(data.endDate);
+    }
+    return true;
+  },
+  { message: 'Start date must be before end date' }
+);
+
+/**
+ * Ticket filter schema
+ */
+export const ticketFilterSchema = z.object({
+  status: validationSchemas.ticketStatus.optional(),
+  priority: validationSchemas.priority.optional(),
+  sentiment: validationSchemas.sentiment.optional(),
+  search: z.string().max(200).optional(),
+}).merge(paginationSchema).merge(dateRangeSchema);
 
 // ============================================================================
 // VALIDATION HELPERS

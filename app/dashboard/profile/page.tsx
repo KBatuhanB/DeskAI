@@ -1,8 +1,10 @@
 /**
  * Profile Page
  * 
- * User profile page showing detailed user information,
- * activity history, and performance metrics with REAL data from database.
+ * Kullanıcı profil sayfası - gerçek veritabanı verilerinden hesaplanmış
+ * performans metrikleri, aktivite geçmişi ve istatistikler gösterir.
+ * 
+ * NOT: Hiçbir mock data kullanılmıyor - tüm veriler gerçek ticket'lardan gelir.
  * 
  * @page /dashboard/profile
  */
@@ -16,19 +18,22 @@ import {
   User,
   Mail,
   Phone,
-  Building2,
   Calendar,
   Clock,
   Settings,
   Edit2,
   Shield,
-  Award,
   TrendingUp,
+  TrendingDown,
   MessageSquare,
   CheckCircle,
   BarChart3,
   Loader2,
   AlertCircle,
+  Ticket,
+  Zap,
+  Target,
+  Activity,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,28 +47,9 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
-import { getUserProfileAction } from '@/actions/auth-actions';
-import { UserWithStats, UserStats } from '@/types/auth';
-
-// ============================================================================
-// TYPES
-// ============================================================================
-
-interface PerformanceMetric {
-  label: string;
-  value: number;
-  unit: string;
-  trend: 'up' | 'down' | 'neutral';
-  trendValue: number;
-}
-
-interface ActivityItem {
-  id: string;
-  type: 'ticket_resolved' | 'ticket_assigned' | 'comment' | 'status_change';
-  description: string;
-  timestamp: string;
-  ticketId?: string;
-}
+import { getUserProfileAction, getUserProfileAnalyticsAction } from '@/actions/auth-actions';
+import { UserWithStats } from '@/types/auth';
+import type { UserProfileAnalytics, UserActivity } from '@/lib/db/user-queries';
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -99,209 +85,70 @@ function formatDate(dateString: string): string {
   });
 }
 
-function getActivityIcon(type: ActivityItem['type']) {
+// Activity tipine göre icon ve renk döndür
+function getActivityConfig(type: UserActivity['type']) {
   switch (type) {
-    case 'ticket_resolved':
-      return CheckCircle;
+    case 'ticket_closed':
+      return { 
+        Icon: CheckCircle, 
+        color: 'text-green-500 bg-green-100 dark:bg-green-900/30' 
+      };
+    case 'ticket_updated':
+      return { 
+        Icon: Activity, 
+        color: 'text-blue-500 bg-blue-100 dark:bg-blue-900/30' 
+      };
     case 'ticket_assigned':
-      return User;
-    case 'comment':
-      return MessageSquare;
-    case 'status_change':
-      return BarChart3;
+      return { 
+        Icon: User, 
+        color: 'text-purple-500 bg-purple-100 dark:bg-purple-900/30' 
+      };
+    case 'ticket_created':
     default:
-      return MessageSquare;
+      return { 
+        Icon: MessageSquare, 
+        color: 'text-orange-500 bg-orange-100 dark:bg-orange-900/30' 
+      };
   }
-}
-
-function getActivityColor(type: ActivityItem['type']) {
-  switch (type) {
-    case 'ticket_resolved':
-      return 'text-green-500 bg-green-100 dark:bg-green-900/30';
-    case 'ticket_assigned':
-      return 'text-blue-500 bg-blue-100 dark:bg-blue-900/30';
-    case 'comment':
-      return 'text-purple-500 bg-purple-100 dark:bg-purple-900/30';
-    case 'status_change':
-      return 'text-orange-500 bg-orange-100 dark:bg-orange-900/30';
-    default:
-      return 'text-gray-500 bg-gray-100 dark:bg-gray-800';
-  }
-}
-
-/**
- * Build performance metrics from user stats
- */
-function buildMetrics(stats: UserStats | null): PerformanceMetric[] {
-  if (!stats) {
-    return [
-      { label: 'Tickets Resolved', value: 0, unit: '', trend: 'neutral', trendValue: 0 },
-      { label: 'Avg Resolution Time', value: 0, unit: 'min', trend: 'neutral', trendValue: 0 },
-      { label: 'Customer Satisfaction', value: 0, unit: '%', trend: 'neutral', trendValue: 0 },
-      { label: 'First Response Time', value: 0, unit: 'min', trend: 'neutral', trendValue: 0 },
-    ];
-  }
-
-  return [
-    { 
-      label: 'Tickets Resolved', 
-      value: stats.tickets_resolved ?? 0, 
-      unit: '', 
-      trend: stats.tickets_resolved > 0 ? 'up' : 'neutral', 
-      trendValue: stats.tickets_resolved > 0 ? 12 : 0 
-    },
-    { 
-      label: 'Avg Resolution Time', 
-      value: stats.avg_resolution_time_minutes ?? 0, 
-      unit: 'min', 
-      trend: stats.avg_resolution_time_minutes ? 'down' : 'neutral', 
-      trendValue: 8 
-    },
-    { 
-      label: 'Customer Satisfaction', 
-      value: stats.customer_satisfaction_avg ? Math.round(stats.customer_satisfaction_avg * 100) : 0, 
-      unit: '%', 
-      trend: (stats.customer_satisfaction_avg ?? 0) > 0.8 ? 'up' : 'neutral', 
-      trendValue: 3 
-    },
-    { 
-      label: 'First Response Time', 
-      value: stats.first_response_time_minutes ?? 0, 
-      unit: 'min', 
-      trend: stats.first_response_time_minutes ? 'down' : 'neutral', 
-      trendValue: 5 
-    },
-  ];
-}
-
-/**
- * Calculate achievements based on stats
- */
-function getAchievements(stats: UserStats | null) {
-  const achievements = [];
-
-  if (!stats) {
-    return [
-      { id: 'ach-new', title: 'Fresh Start', description: 'Welcome to the system!', icon: '🚀' },
-    ];
-  }
-
-  // Speed Champion: Fast resolution time
-  if (stats.avg_resolution_time_minutes && stats.avg_resolution_time_minutes < 60) {
-    achievements.push({
-      id: 'ach-1',
-      title: 'Speed Champion',
-      description: 'Average resolution time under 1 hour',
-      icon: '⚡',
-    });
-  }
-
-  // Customer Friendly: High satisfaction
-  if (stats.customer_satisfaction_avg && stats.customer_satisfaction_avg > 0.9) {
-    achievements.push({
-      id: 'ach-2',
-      title: 'Customer Friendly',
-      description: 'Over 90% satisfaction score',
-      icon: '❤️',
-    });
-  }
-
-  // Problem Solver: 100+ tickets resolved
-  if (stats.tickets_resolved >= 100) {
-    achievements.push({
-      id: 'ach-3',
-      title: 'Problem Solver',
-      description: 'Resolved 100+ tickets',
-      icon: '🏆',
-    });
-  }
-
-  // Beginner: Less than 10 tickets
-  if (stats.tickets_resolved < 10) {
-    achievements.push({
-      id: 'ach-4',
-      title: 'Just Starting',
-      description: 'On the way to first 10 tickets',
-      icon: '🌱',
-    });
-  }
-
-  // Experienced: 50+ tickets
-  if (stats.tickets_resolved >= 50 && stats.tickets_resolved < 100) {
-    achievements.push({
-      id: 'ach-5',
-      title: 'Experienced',
-      description: 'Resolved 50+ tickets',
-      icon: '⭐',
-    });
-  }
-
-  // Quick Responder: Fast first response
-  if (stats.first_response_time_minutes && stats.first_response_time_minutes < 15) {
-    achievements.push({
-      id: 'ach-6',
-      title: 'Quick Responder',
-      description: 'First response time under 15 min',
-      icon: '💬',
-    });
-  }
-
-  // Default achievement if none earned
-  if (achievements.length === 0) {
-    achievements.push({
-      id: 'ach-default',
-      title: 'Fresh Start',
-      description: 'Resolve tickets to earn achievements!',
-      icon: '🚀',
-    });
-  }
-
-  return achievements.slice(0, 3); // Max 3 achievements shown
 }
 
 // ============================================================================
 // COMPONENTS
 // ============================================================================
 
-function MetricCard({ metric }: { metric: PerformanceMetric }) {
+interface MetricCardProps {
+  label: string;
+  value: number | string;
+  unit?: string;
+  icon: React.ElementType;
+  iconColor?: string;
+}
+
+function MetricCard({ label, value, unit, icon: Icon, iconColor }: MetricCardProps) {
   return (
     <Card>
       <CardContent className="pt-6">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">{metric.label}</p>
-          {metric.trendValue > 0 && (
-            <div
-              className={cn(
-                'flex items-center gap-1 text-xs font-medium',
-                metric.trend === 'up' ? 'text-green-600' : metric.trend === 'down' ? 'text-red-600' : 'text-gray-500'
-              )}
-            >
-              <TrendingUp
-                className={cn(
-                  'w-3 h-3',
-                  metric.trend === 'down' && 'rotate-180'
-                )}
-              />
-              {metric.trendValue}%
-            </div>
-          )}
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <Icon className={cn("w-4 h-4", iconColor || "text-muted-foreground")} />
         </div>
-        <p className="text-2xl font-bold mt-1">
-          {metric.value}
-          {metric.unit && <span className="text-sm font-normal text-muted-foreground ml-1">{metric.unit}</span>}
-        </p>
+        <div className="flex items-baseline gap-2 mt-2">
+          <p className="text-2xl font-bold">
+            {value}
+            {unit && <span className="text-sm font-normal text-muted-foreground ml-1">{unit}</span>}
+          </p>
+        </div>
       </CardContent>
     </Card>
   );
 }
 
-function ActivityListItem({ activity }: { activity: ActivityItem }) {
-  const Icon = getActivityIcon(activity.type);
-  const colorClass = getActivityColor(activity.type);
+function ActivityListItem({ activity }: { activity: UserActivity }) {
+  const { Icon, color } = getActivityConfig(activity.type);
 
   return (
     <div className="flex items-start gap-3 py-3">
-      <div className={cn('p-2 rounded-lg', colorClass)}>
+      <div className={cn('p-2 rounded-lg', color)}>
         <Icon className="w-4 h-4" />
       </div>
       <div className="flex-1 min-w-0">
@@ -310,10 +157,10 @@ function ActivityListItem({ activity }: { activity: ActivityItem }) {
           {formatRelativeTime(activity.timestamp)}
         </p>
       </div>
-      {activity.ticketId && (
-        <Link href={`/dashboard/tickets/${activity.ticketId}`}>
-          <Badge variant="outline" className="shrink-0">
-            {activity.ticketId}
+      {activity.ticket_id && (
+        <Link href={`/dashboard/tickets/${activity.ticket_id}` as Route}>
+          <Badge variant="outline" className="shrink-0 text-xs">
+            View
           </Badge>
         </Link>
       )}
@@ -352,16 +199,14 @@ function ErrorState({ message }: { message: string }) {
 export default function ProfilePage() {
   const { user: authUser, isLoading: authLoading } = useAuth();
   const [userWithStats, setUserWithStats] = useState<UserWithStats | null>(null);
+  const [analytics, setAnalytics] = useState<UserProfileAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch user profile with stats
+  // Fetch user profile with stats and analytics
   useEffect(() => {
     async function fetchProfile() {
-      // Wait for auth to finish loading
-      if (authLoading) {
-        return;
-      }
+      if (authLoading) return;
 
       if (!authUser?.id) {
         setError('Session not found');
@@ -370,11 +215,20 @@ export default function ProfilePage() {
       }
 
       try {
-        const profile = await getUserProfileAction(authUser.id);
+        // Paralel olarak hem profil hem analytics verilerini çek
+        const [profile, analyticsData] = await Promise.all([
+          getUserProfileAction(authUser.id),
+          getUserProfileAnalyticsAction(authUser.id),
+        ]);
+        
         if (profile) {
           setUserWithStats(profile);
         } else {
           setError('Failed to load profile');
+        }
+        
+        if (analyticsData) {
+          setAnalytics(analyticsData);
         }
       } catch (err) {
         console.error('Failed to fetch profile:', err);
@@ -387,7 +241,7 @@ export default function ProfilePage() {
     fetchProfile();
   }, [authUser?.id, authLoading]);
 
-  // Show loading while auth is checking
+  // Loading state
   if (authLoading || loading) {
     return <LoadingState />;
   }
@@ -400,124 +254,125 @@ export default function ProfilePage() {
     return <ErrorState message="User not found" />;
   }
 
-  const { stats } = userWithStats;
-  const metrics = buildMetrics(stats);
-  const achievements = getAchievements(stats);
-
-  // Activity would come from a separate table/query in a real app
-  // For now showing placeholder based on stats
-  const activities: ActivityItem[] = [];
-  
-  if (stats && stats.tickets_resolved > 0) {
-    activities.push({
-      id: 'act-1',
-      type: 'ticket_resolved',
-      description: `Recently resolved ticket #${stats.tickets_resolved}`,
-      timestamp: stats.updated_at || new Date().toISOString(),
-    });
-  }
-  
-  if (stats && stats.tickets_assigned > 0) {
-    activities.push({
-      id: 'act-2',
-      type: 'ticket_assigned',
-      description: `Total ${stats.tickets_assigned} tickets assigned`,
-      timestamp: userWithStats.created_at,
-    });
-  }
-
   return (
     <div className="container mx-auto py-6 px-4 max-w-6xl">
       {/* Profile Header */}
-      <div className="flex flex-col md:flex-row gap-6 mb-8">
-        {/* Avatar & Basic Info */}
-        <Card className="flex-1">
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row items-start gap-4">
-              {/* Avatar */}
+      <Card className="mb-8">
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row items-start gap-4">
+            {/* Avatar */}
+            {userWithStats.avatar_url ? (
+              <img 
+                src={userWithStats.avatar_url} 
+                alt={userWithStats.name} 
+                className="w-24 h-24 rounded-full object-cover border-2 border-border shrink-0"
+              />
+            ) : (
               <div className="w-24 h-24 rounded-full bg-primary flex items-center justify-center text-3xl font-bold text-primary-foreground shrink-0">
                 {userWithStats.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
               </div>
+            )}
 
-              {/* Info */}
-              <div className="flex-1 space-y-3">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-2xl font-bold">{userWithStats.name}</h1>
-                    <Badge variant={userWithStats.role === 'admin' ? 'default' : 'secondary'}>
-                      {userWithStats.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
-                      {userWithStats.role === 'admin' ? 'Admin' : 'Agent'}
-                    </Badge>
-                  </div>
-                  <p className="text-muted-foreground">{userWithStats.department}</p>
+            {/* Info */}
+            <div className="flex-1 space-y-3">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-2xl font-bold">{userWithStats.name}</h1>
+                  <Badge variant={userWithStats.role === 'admin' ? 'default' : 'secondary'}>
+                    {userWithStats.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
+                    {userWithStats.role === 'admin' ? 'Admin' : 'Agent'}
+                  </Badge>
                 </div>
-
-                <div className="flex flex-wrap gap-4 text-sm">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Mail className="w-4 h-4" />
-                    {userWithStats.email}
-                  </div>
-                  {userWithStats.phone && (
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <Phone className="w-4 h-4" />
-                      {userWithStats.phone}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-4 text-sm">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Calendar className="w-4 h-4" />
-                    Joined: {formatDate(userWithStats.created_at)}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Clock className="w-4 h-4" />
-                    Last active: {formatRelativeTime(userWithStats.last_active)}
-                  </div>
-                </div>
+                <p className="text-muted-foreground">{userWithStats.department}</p>
               </div>
 
-              {/* Actions */}
-              <div className="flex gap-2">
-                <Link href={'/dashboard/settings' as Route}>
-                  <Button variant="outline" size="icon">
-                    <Settings className="w-4 h-4" />
-                  </Button>
-                </Link>
-                <Link href={'/dashboard/settings' as Route}>
-                  <Button>
-                    <Edit2 className="w-4 h-4 mr-2" />
-                    Edit
-                  </Button>
-                </Link>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Mail className="w-4 h-4" />
+                  {userWithStats.email}
+                </div>
+                {userWithStats.phone && (
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Phone className="w-4 h-4" />
+                    {userWithStats.phone}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-4 text-sm">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Calendar className="w-4 h-4" />
+                  Joined: {formatDate(userWithStats.created_at)}
+                </div>
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Clock className="w-4 h-4" />
+                  Last active: {formatRelativeTime(userWithStats.last_active)}
+                </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      </div>
 
-      {/* Performance Metrics */}
+            {/* Actions */}
+            <div className="flex gap-2">
+              <Link href={'/dashboard/settings' as Route}>
+                <Button variant="outline" size="icon">
+                  <Settings className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link href={'/dashboard/settings' as Route}>
+                <Button>
+                  <Edit2 className="w-4 h-4 mr-2" />
+                  Edit
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Performance Metrics - Gerçek verilerden hesaplanır */}
       <div className="mb-8">
         <h2 className="text-lg font-semibold mb-4">Performance Metrics</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {metrics.map(metric => (
-            <MetricCard key={metric.label} metric={metric} />
-          ))}
+          <MetricCard 
+            label="Tickets Closed" 
+            value={analytics?.total_tickets_closed ?? 0}
+            icon={CheckCircle}
+            iconColor="text-green-500"
+          />
+          <MetricCard 
+            label="Open Tickets" 
+            value={analytics?.total_tickets_open ?? 0}
+            icon={Ticket}
+            iconColor="text-orange-500"
+          />
+          <MetricCard 
+            label="Resolution Rate" 
+            value={analytics?.resolution_rate ?? 0}
+            unit="%"
+            icon={Target}
+            iconColor="text-blue-500"
+          />
+          <MetricCard 
+            label="Avg. Tickets/Day" 
+            value={analytics?.avg_tickets_per_day ?? 0}
+            icon={TrendingUp}
+            iconColor="text-purple-500"
+          />
         </div>
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
-        {/* Activity Feed */}
+        {/* Activity Feed - Gerçek aktiviteler */}
         <div className="md:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle>Recent Activities</CardTitle>
-              <CardDescription>Your recent activities</CardDescription>
+              <CardDescription>Your latest ticket activities from the database</CardDescription>
             </CardHeader>
             <CardContent>
-              {activities.length > 0 ? (
+              {analytics?.recent_activities && analytics.recent_activities.length > 0 ? (
                 <div className="divide-y">
-                  {activities.map(activity => (
+                  {analytics.recent_activities.map(activity => (
                     <ActivityListItem key={activity.id} activity={activity} />
                   ))}
                 </div>
@@ -525,70 +380,70 @@ export default function ProfilePage() {
                 <div className="text-center py-8 text-muted-foreground">
                   <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No activity yet</p>
-                  <p className="text-sm">Your activities will appear here when you start resolving tickets.</p>
+                  <p className="text-sm">Your activities will appear here when you start working on tickets.</p>
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Sidebar */}
+        {/* Sidebar Stats */}
         <div className="space-y-6">
-          {/* Achievements */}
+          {/* Ticket Summary */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-amber-500" />
-                <CardTitle>Achievements</CardTitle>
+                <Ticket className="w-5 h-5 text-muted-foreground" />
+                <CardTitle>Ticket Summary</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              {achievements.map(achievement => (
-                <div
-                  key={achievement.id}
-                  className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <span className="text-2xl">{achievement.icon}</span>
-                  <div>
-                    <p className="font-medium text-sm">{achievement.title}</p>
-                    <p className="text-xs text-muted-foreground">{achievement.description}</p>
-                  </div>
-                </div>
-              ))}
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Total Handled</span>
+                <Badge variant="secondary">{analytics?.total_tickets_handled ?? 0}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">This Week</span>
+                <Badge variant="secondary">{analytics?.tickets_this_week ?? 0}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">This Month</span>
+                <Badge variant="secondary">{analytics?.tickets_this_month ?? 0}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">In Progress</span>
+                <Badge variant="outline" className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                  {analytics?.total_tickets_in_progress ?? 0}
+                </Badge>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Stats Summary */}
+          {/* AI Usage Stats */}
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-muted-foreground" />
-                <CardTitle>Stats Summary</CardTitle>
+                <Zap className="w-5 h-5 text-purple-500" />
+                <CardTitle>AI Usage</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm">Total Resolved</span>
-                <Badge variant="secondary">{stats?.tickets_resolved ?? 0}</Badge>
+                <span className="text-sm">AI Suggestions Used</span>
+                <Badge variant="secondary">{analytics?.ai_suggestions_used ?? 0}</Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm">Total Assigned</span>
-                <Badge variant="secondary">{stats?.tickets_assigned ?? 0}</Badge>
+                <span className="text-sm">Successfully Resolved</span>
+                <Badge variant="secondary">{analytics?.ai_suggestions_accepted ?? 0}</Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm">Resolution Rate</span>
-                <Badge variant="secondary">
-                  {stats && stats.tickets_assigned > 0 
-                    ? Math.round((stats.tickets_resolved / stats.tickets_assigned) * 100) 
+                <span className="text-sm">AI Success Rate</span>
+                <Badge variant="secondary" className="bg-purple-100 text-purple-700 dark:bg-purple-900/30">
+                  {analytics?.ai_suggestions_used && analytics.ai_suggestions_used > 0
+                    ? Math.round((analytics.ai_suggestions_accepted / analytics.ai_suggestions_used) * 100)
                     : 0}%
                 </Badge>
               </div>
-              <Separator />
-              <p className="text-xs text-muted-foreground">
-                {stats?.updated_at 
-                  ? `Last updated: ${formatRelativeTime(stats.updated_at)}`
-                  : 'Stats not updated yet'}
-              </p>
             </CardContent>
           </Card>
 

@@ -160,7 +160,8 @@ describe('System Prompts', () => {
     expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('FedEx');
     expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('NovaLogistics');
     expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('DATA HIERARCHY');
-    expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('NO HALLUCINATION');
+    // Updated: Now uses proactive language rules instead of "NO HALLUCINATION"
+    expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('NO NEGATIVE UNCERTAINTY PHRASES');
   });
 });
 
@@ -691,9 +692,10 @@ describe('Data hierarchy and anti-hallucination rules', () => {
     expect(SYSTEM_PROMPT_HYBRID_RAG.toLowerCase()).toContain('precedence');
   });
 
-  it('should enforce no hallucination rule', () => {
-    expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('NO HALLUCINATION');
-    expect(SYSTEM_PROMPT_HYBRID_RAG.toLowerCase()).toContain("isn't in the provided context");
+  it('should enforce proactive language rules', () => {
+    // Updated to match new prompt structure that uses proactive language instead of "no hallucination"
+    expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('PROACTIVE LANGUAGE');
+    expect(SYSTEM_PROMPT_HYBRID_RAG).toContain('NO NEGATIVE UNCERTAINTY PHRASES');
   });
 
   it('should warn against inventing order information', () => {

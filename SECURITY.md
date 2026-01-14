@@ -64,7 +64,41 @@ Sensitive configuration is managed securely:
 
 Location: `lib/config/env.ts`
 
-#### 5. Error Handling
+#### 5. RAGAS Evaluation Security
+
+**⚠️ HIGH-COST FEATURE PROTECTION**
+
+RAGAS evaluation is disabled by default in production due to high API costs:
+
+- **Token Usage**: Each evaluation uses ~5 OpenAI API requests
+- **Cost Risk**: 40 test cases = 240 requests = ~$0.016 per run
+- **Attack Vector**: Unauthorized users can trigger expensive operations
+
+**Configuration:**
+
+```bash
+# .env.local
+NEXT_PUBLIC_ENABLE_EVALUATION=false  # Disabled in public deployments
+```
+
+**Security Measures:**
+
+- Evaluation features disabled by default
+- UI shows warning banner when disabled
+- Buttons are non-functional without env flag
+- Clear messaging about security reasoning
+
+**Best Practices:**
+
+1. **Development**: Set to `true` for testing
+2. **Production (Public)**: Keep `false` to prevent abuse
+3. **Production (Private)**: Enable with authentication + rate limiting
+4. **Monitoring**: Set up OpenAI usage alerts
+5. **Budget**: Configure OpenAI API spending limits
+
+Location: `app/dashboard/evaluation/page.tsx`, `.env.example`
+
+#### 6. Error Handling
 
 Production error messages hide internal details:
 
@@ -74,6 +108,26 @@ Production error messages hide internal details:
 - Sensitive data redacted from logs
 
 Location: `lib/utils/errors.ts`, `lib/utils/logger.ts`
+
+#### 7. Cost Control & API Budget Protection
+
+Implement safeguards against API cost overruns:
+
+1. **Daily Cost Limits**: Track and limit OpenAI spending
+2. **Rate Limiting**: Prevent burst API usage
+3. **Feature Flags**: Disable expensive features in production
+4. **Usage Monitoring**: Log and alert on unusual patterns
+5. **Budget Alerts**: Configure OpenAI dashboard alerts
+
+# Required variables (see .env.example):
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+OPENAI_API_KEY=...
+
+# Feature flags (security-sensitive):
+NEXT_PUBLIC_ENABLE_EVALUATION=false  # Keep false in production!
+
+Location: `lib/ai/cost-tracker.ts`, `app/dashboard/evaluation/page.tsx`
 
 ### Best Practices
 
@@ -101,16 +155,20 @@ Location: `lib/utils/errors.ts`, `lib/utils/logger.ts`
 ### Dependency Security
 
 Run security audits regularly:
-
-```bash
-npm audit
-npm audit fix
-```
-
-### Production Checklist
-
-- [ ] All environment variables set
+ (check `.env.example`)
 - [ ] `.env` files not committed
+- [ ] Rate limiting enabled
+- [ ] Security headers configured
+- [ ] Error messages don't leak info
+- [ ] Logging doesn't expose secrets
+- [ ] Database RLS enabled
+- [ ] API keys have minimum permissions
+- [ ] HTTPS enforced
+- [ ] Dependencies up to date
+- [ ] **RAGAS evaluation disabled** (`NEXT_PUBLIC_ENABLE_EVALUATION=false`)
+- [ ] OpenAI API usage alerts configured
+- [ ] OpenAI spending limits set
+- [ ] Cost tracking enabled and monitoredted
 - [ ] Rate limiting enabled
 - [ ] Security headers configured
 - [ ] Error messages don't leak info

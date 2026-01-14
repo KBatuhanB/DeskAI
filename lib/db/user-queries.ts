@@ -528,3 +528,143 @@ export async function getLeaderboard(limit: number = 10): Promise<UserWithStats[
     return [];
   }
 }
+// ============================================================================
+// USER PROFILE ANALYTICS
+// ============================================================================
+
+/**
+ * Kullanıcının gerçek ticket aktivitelerini hesaplar
+ * Profil sayfası için detaylı istatistikler döner
+ * 
+ * @param userId - Kullanıcı ID
+ * @returns Detaylı kullanıcı istatistikleri
+ */
+export interface UserProfileAnalytics {
+  // Temel metrikler
+  total_tickets_handled: number;
+  total_tickets_closed: number;
+  total_tickets_open: number;
+  total_tickets_in_progress: number;
+  
+  // Performans metrikleri
+  resolution_rate: number; // Yüzde olarak
+  avg_tickets_per_day: number;
+  
+  // Zaman bazlı metrikler
+  tickets_this_week: number;
+  tickets_this_month: number;
+  
+  // Son aktiviteler
+  recent_activities: UserActivity[];
+  
+  // AI kullanım metrikleri
+  ai_suggestions_used: number;
+  ai_suggestions_accepted: number;
+}
+
+export interface UserActivity {
+  id: string;
+  type: 'ticket_created' | 'ticket_closed' | 'ticket_updated' | 'ticket_assigned';
+  description: string;
+  timestamp: string;
+  ticket_id?: string;
+  ticket_subject?: string;
+}
+
+/**
+ * Kullanıcının gerçek ticket verilerinden istatistik hesapla
+ */
+export async function getUserProfileAnalytics(userId: string): Promise<UserProfileAnalytics | null> {
+  try {
+    // Kullanıcının işlediği tüm ticketları çek
+    // Not: Şu an assigned_to alanı yok, ama status değişikliklerinden analiz edebiliriz
+    // Basit yaklaşım: Tüm ticketları sayalım ve kullanıcıya göre filtreleyelim
+    const { data: allTickets, error } = await supabaseAdmin
+      .from('Mail')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw new Error(handleSupabaseError(error));
+
+    const tickets = allTickets || [];
+    const now = new Date();
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    
+    // Kullanıcının user_stats tablosundaki verilerini al
+    const userStats = await getUserStats(userId);
+
+    // Status bazlı sayımlar
+    const closedTickets = tickets.filter(t => t.status?.toLowerCase() === 'closed');
+    const openTickets = tickets.filter(t => t.status?.toLowerCase() === 'open');
+    const inProgressTickets = tickets.filter(t => t.status?.toLowerCase() === 'in_progress');
+
+    // Zaman bazlı hesaplamalar
+    const ticketsThisWeek = tickets.filter(t => new Date(t.created_at) >= oneWeekAgo).length;
+    const ticketsThisMonth = tickets.filter(t => new Date(t.created_at) >= oneMonthAgo).length;
+
+    // AI kullanım metrikleri
+    const aiSuggestionsUsed = tickets.filter(t => t.ai_suggested_reply && t.ai_suggested_reply.length > 0).length;
+    const aiSuggestionsAccepted = tickets.filter(t => 
+      t.ai_suggested_reply && 
+      t.ai_suggested_reply.length > 0 && 
+      t.status?.toLowerCase() === 'closed'
+    ).length;
+
+    // Günlük ortalama (son 30 gün)
+    const avgTicketsPerDay = ticketsThisMonth / 30;
+
+    // Resolution rate
+    const totalTickets = tickets.length;
+    const resolutionRate = totalTickets > 0 
+      ? Math.round((closedTickets.length / totalTickets) * 100) 
+      : 0;
+
+    // Son aktiviteleri oluştur
+    const recentActivities: UserActivity[] = tickets.slice(0, 10).map(ticket => {
+      let type: UserActivity['type'] = 'ticket_created';
+      let description = 'New ticket received';
+      
+      if (ticket.status?.toLowerCase() === 'closed') {
+        type = 'ticket_closed';
+        description = `Ticket resolved: ${ticket.customer_name}`;
+      } else if (ticket.status?.toLowerCase() === 'in_progress') {
+        type = 'ticket_updated';
+        description = `Ticket in progress: ${ticket.customer_name}`;
+      } else {
+        description = `New ticket from ${ticket.customer_name}`;
+      }
+
+      return {
+        id: ticket.id,
+        type,
+        description,
+        timestamp: ticket.resolved_at || ticket.created_at,
+        ticket_id: ticket.id,
+        ticket_subject: ticket.message_text?.substring(0, 50) + '...',
+      };
+    });
+
+    return {
+      // Kullanıcının user_stats tablosundaki verileri varsa onları kullan
+      total_tickets_handled: userStats?.tickets_assigned || totalTickets,
+      total_tickets_closed: userStats?.tickets_resolved || closedTickets.length,
+      total_tickets_open: openTickets.length,
+      total_tickets_in_progress: inProgressTickets.length,
+      
+      resolution_rate: resolutionRate,
+      avg_tickets_per_day: Number(avgTicketsPerDay.toFixed(1)),
+      
+      tickets_this_week: ticketsThisWeek,
+      tickets_this_month: ticketsThisMonth,
+      
+      recent_activities: recentActivities,
+      
+      ai_suggestions_used: aiSuggestionsUsed,
+      ai_suggestions_accepted: aiSuggestionsAccepted,
+    };
+  } catch (error) {
+    console.error('[getUserProfileAnalytics] Error:', error);
+    return null;
+  }
+}

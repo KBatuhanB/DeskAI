@@ -179,19 +179,43 @@ export async function executeRAGPipeline(
   // Step 1: EXTRACT - Identify entities in the message
   const extractionResult = extractEntities(customerMessage);
   
+  // Debug: Entity extraction sonuçları
+  console.log('[RAG Pipeline] Entity extraction:', {
+    primaryOrderId: extractionResult.primaryOrderId,
+    allOrderIds: extractionResult.byType.ORDER_ID?.map(e => e.normalizedValue) || [],
+    entitiesFound: extractionResult.entities.length,
+  });
+  
   // Step 2: RETRIEVE - Look up order data from database
   let orderData: OrderData | null = null;
   
   if (extractionResult.primaryOrderId) {
     // Query database for the primary order ID
+    console.log('[RAG Pipeline] Looking up order:', extractionResult.primaryOrderId);
     const lookupResult = await lookupOrder(extractionResult.primaryOrderId);
+    
+    console.log('[RAG Pipeline] Order lookup result:', {
+      success: lookupResult.success,
+      found: !!lookupResult.order,
+      error: lookupResult.error,
+      orderId: lookupResult.order?.orderId,
+      status: lookupResult.order?.status,
+    });
+    
     if (lookupResult.success && lookupResult.order) {
       orderData = lookupResult.order;
     }
+  } else {
+    console.log('[RAG Pipeline] No order ID extracted from message');
   }
   
   // Step 3: AUGMENT - Build context for prompt injection
   const ragContext = buildRAGContext(extractionResult, orderData, customerMessage);
+  
+  console.log('[RAG Pipeline] Final context:', {
+    hasSystemData: ragContext.hasSystemData,
+    hasOrderContext: !!ragContext.orderContext,
+  });
   
   return ragContext;
 }
@@ -237,14 +261,25 @@ export async function executeHybridRAGPipeline(
   let structuredRAGContext = await executeRAGPipeline(customerMessage);
   let structuredData: any = null;
   
+  // Debug: Log structured search results
+  console.log('[HybridRAG] Structured context:', {
+    hasSystemData: structuredRAGContext.hasSystemData,
+    orderFound: !!structuredRAGContext.orderContext,
+    orderId: structuredRAGContext.orderContext?.orderId || 'none',
+  });
+  
   if (shouldUseStructuredSearch(routingDecision)) {
     // Structured data is already in RAG context
-    if (structuredRAGContext.hasSystemData) {
+    if (structuredRAGContext.hasSystemData && structuredRAGContext.orderContext) {
       structuredData = {
         orderInfo: structuredRAGContext.orderContext,
-        customerInfo: structuredRAGContext.orderContext?.customerInfo || null,
-        trackingHistory: [], // Would be populated from tracking service if available
+        customerInfo: structuredRAGContext.orderContext.customerInfo,
+        trackingInfo: structuredRAGContext.orderContext.trackingInfo,
       };
+      console.log('[HybridRAG] Structured data prepared:', {
+        orderId: structuredData.orderInfo?.orderId,
+        status: structuredData.orderInfo?.status,
+      });
     }
   }
   

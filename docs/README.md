@@ -61,7 +61,15 @@ Guide to all UI components and their purpose.
 - [Layout Components](./components/layout-components.md) - Sidebar, header, navigation
 - [Dashboard Components](./components/dashboard-components.md) - Stats, charts, widgets
 
-### 🔌 API Reference
+### � Security
+Security features, validation, and protection mechanisms.
+
+- [Security Overview](./security/README.md) - Security architecture and best practices
+- [Input Validation](./security/validation.md) - Zod schemas, XSS prevention, sanitization
+- [Rate Limiting](./security/rate-limiting.md) - DDoS protection and request throttling
+- [Testing](./security/testing.md) - Vitest setup and security test coverage
+
+### �🔌 API Reference
 Information about backend endpoints and actions.
 
 - [API Endpoints](./api/endpoints.md) - REST endpoints for data fetching
@@ -99,6 +107,9 @@ Detailed documentation of every file in the project.
 - **Understand RAG** → Check [RAG Pipeline](./features/ai-integration/rag-pipeline.md)
 - **Learn about Hybrid RAG** → Read [Hybrid RAG Overview](./features/hybrid-rag/overview.md)
 - **See how orders are fetched** → Check [Order Service](./features/order-service/overview.md)
+- **Add input validation** → See [Input Validation](./security/validation.md)
+- **Add rate limiting** → Check [Rate Limiting](./security/rate-limiting.md)
+- **Write tests** → Read [Testing Guide](./security/testing.md)
 - **Find a specific component** → Browse [Components](./components/)
 - **Add a new API endpoint** → See [API Reference](./api/endpoints.md)
 - **Understand auth files** → Check [Auth Files](./files/auth-files.md)

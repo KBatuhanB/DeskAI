@@ -198,6 +198,222 @@ export interface Database {
         Relationships: []
       }
       /**
+       * Evaluation Runs Table Schema
+       * Stores RAGAS evaluation run metadata
+       */
+      evaluation_runs: {
+        Row: {
+          id: string
+          run_name: string
+          run_type: 'full' | 'quick' | 'custom'
+          status: 'pending' | 'running' | 'completed' | 'failed'
+          total_samples: number
+          completed_samples: number
+          failed_samples: number
+          avg_context_precision: number | null
+          avg_context_recall: number | null
+          avg_faithfulness: number | null
+          avg_answer_relevancy: number | null
+          avg_answer_correctness: number | null
+          avg_overall_score: number | null
+          processing_time_ms: number | null
+          config: Json | null
+          error_message: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+          started_at: string | null
+          completed_at: string | null
+        }
+        Insert: {
+          id?: string
+          run_name: string
+          run_type?: 'full' | 'quick' | 'custom'
+          status?: 'pending' | 'running' | 'completed' | 'failed'
+          total_samples?: number
+          completed_samples?: number
+          failed_samples?: number
+          avg_context_precision?: number | null
+          avg_context_recall?: number | null
+          avg_faithfulness?: number | null
+          avg_answer_relevancy?: number | null
+          avg_answer_correctness?: number | null
+          avg_overall_score?: number | null
+          processing_time_ms?: number | null
+          config?: Json | null
+          error_message?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+        }
+        Update: {
+          id?: string
+          run_name?: string
+          run_type?: 'full' | 'quick' | 'custom'
+          status?: 'pending' | 'running' | 'completed' | 'failed'
+          total_samples?: number
+          completed_samples?: number
+          failed_samples?: number
+          avg_context_precision?: number | null
+          avg_context_recall?: number | null
+          avg_faithfulness?: number | null
+          avg_answer_relevancy?: number | null
+          avg_answer_correctness?: number | null
+          avg_overall_score?: number | null
+          processing_time_ms?: number | null
+          config?: Json | null
+          error_message?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'evaluation_runs_created_by_fkey'
+            columns: ['created_by']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      /**
+       * Evaluation Results Table Schema
+       * Stores individual RAGAS evaluation results per sample
+       */
+      evaluation_results: {
+        Row: {
+          id: string
+          run_id: string
+          mail_id: string | null
+          test_case_id: string | null
+          question: string
+          ground_truth: string
+          rag_answer: string
+          retrieved_contexts: Json | null
+          context_precision: number
+          context_recall: number
+          faithfulness: number
+          answer_relevancy: number
+          answer_correctness: number
+          overall_score: number
+          rag_metadata: Json | null
+          processing_time_ms: number | null
+          error_message: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          mail_id?: string | null
+          test_case_id?: string | null
+          question: string
+          ground_truth: string
+          rag_answer: string
+          retrieved_contexts?: Json | null
+          context_precision?: number
+          context_recall?: number
+          faithfulness?: number
+          answer_relevancy?: number
+          answer_correctness?: number
+          overall_score?: number
+          rag_metadata?: Json | null
+          processing_time_ms?: number | null
+          error_message?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          mail_id?: string | null
+          test_case_id?: string | null
+          question?: string
+          ground_truth?: string
+          rag_answer?: string
+          retrieved_contexts?: Json | null
+          context_precision?: number
+          context_recall?: number
+          faithfulness?: number
+          answer_relevancy?: number
+          answer_correctness?: number
+          overall_score?: number
+          rag_metadata?: Json | null
+          processing_time_ms?: number | null
+          error_message?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'evaluation_results_run_id_fkey'
+            columns: ['run_id']
+            referencedRelation: 'evaluation_runs'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'evaluation_results_mail_id_fkey'
+            columns: ['mail_id']
+            referencedRelation: 'Mail'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      /**
+       * Evaluation Test Cases Table Schema
+       * Stores predefined and custom test cases for RAGAS evaluation
+       */
+      evaluation_test_cases: {
+        Row: {
+          id: string
+          question: string
+          ground_truth: string
+          category: 'order_tracking' | 'policy' | 'combined' | 'general' | 'edge_case'
+          order_id: string | null
+          is_preset: boolean
+          created_by: string | null
+          description: string | null
+          tags: string[]
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          question: string
+          ground_truth: string
+          category?: 'order_tracking' | 'policy' | 'combined' | 'general' | 'edge_case'
+          order_id?: string | null
+          is_preset?: boolean
+          created_by?: string | null
+          description?: string | null
+          tags?: string[]
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          question?: string
+          ground_truth?: string
+          category?: 'order_tracking' | 'policy' | 'combined' | 'general' | 'edge_case'
+          order_id?: string | null
+          is_preset?: boolean
+          created_by?: string | null
+          description?: string | null
+          tags?: string[]
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'evaluation_test_cases_created_by_fkey'
+            columns: ['created_by']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      /**
        * Orders Table Schema
        * Stores order information for RAG system lookups
        */
@@ -274,6 +490,8 @@ export interface Database {
       ticket_status: 'open' | 'in_progress' | 'closed'
       sentiment_type: 'angry' | 'neutral' | 'satisfied' | 'potential'
       priority_level: 'urgent' | 'high' | 'normal' | 'low'
+      evaluation_run_type: 'full' | 'quick' | 'custom'
+      evaluation_status: 'pending' | 'running' | 'completed' | 'failed'
     }
   }
 }

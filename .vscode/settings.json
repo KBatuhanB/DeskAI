@@ -2,5 +2,27 @@
     "workbench.tree.indent": 24,
     "workbench.tree.renderIndentGuides": "always",
     "editor.guides.indentation": true,
-    "chat.agent.maxRequests": 100
+    "chat.agent.maxRequests": 100,
+
+    "files.exclude": {
+    "**/.next": true,
+    "**/node_modules": true,
+    "**/dist": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true
+  },
+  "typescript.referencesCodeLens.enabled": false, // CPU yükünü azaltır
+
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/dist/**": true
+  },
+  "files.maxMemoryForLargeFilesMB": 8192,
+
+    "editor.codeLens": false,
+    "typescript.implementationsCodeLens.enabled": false
 }

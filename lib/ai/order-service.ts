@@ -19,7 +19,7 @@
  */
 
 import { z } from 'zod';
-import { supabase } from '@/lib/db/supabase';
+import { supabaseAdmin } from '@/lib/db/supabase';
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -207,12 +207,16 @@ export async function lookupOrder(orderId: string): Promise<OrderLookupResult> {
     // Normalize order ID (uppercase, alphanumeric + dashes only)
     const normalizedId = orderId.toUpperCase().replace(/[^A-Z0-9-]/g, '');
     
-    // Query Supabase orders table
-    const { data, error } = await supabase
+    console.log('[lookupOrder] Looking up order:', normalizedId);
+    
+    // Query Supabase orders table using admin client (bypasses RLS)
+    const { data, error } = await supabaseAdmin
       .from('orders')
       .select('*')
       .eq('order_id', normalizedId)
       .single();
+
+    console.log('[lookupOrder] Query result:', { data: data ? 'found' : 'null', error: error?.message || 'none' });
 
     if (error) {
       // Order not found in database

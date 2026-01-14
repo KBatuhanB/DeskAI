@@ -583,10 +583,18 @@ function formatStructuredDataContext(data: {
   }
 
   if (data.orderInfo) {
-    parts.push(`\nOrder: ${data.orderInfo.orderNumber || data.orderInfo.id}`);
+    // Not: OrderData tipinde orderId kullanılıyor, orderNumber değil
+    const orderNumber = data.orderInfo.orderId || data.orderInfo.orderNumber || data.orderInfo.id || 'Unknown';
+    parts.push(`\nOrder: ${orderNumber}`);
     if (data.orderInfo.status) parts.push(`Status: ${data.orderInfo.status}`);
+    if (data.orderInfo.statusDescription) parts.push(`Details: ${data.orderInfo.statusDescription}`);
     if (data.orderInfo.trackingNumber) parts.push(`Tracking: ${data.orderInfo.trackingNumber}`);
-    if (data.orderInfo.createdAt) parts.push(`Date: ${data.orderInfo.createdAt}`);
+    if (data.orderInfo.estimatedDelivery) parts.push(`Est. Delivery: ${data.orderInfo.estimatedDelivery}`);
+    if (data.orderInfo.customerName) parts.push(`Customer: ${data.orderInfo.customerName}`);
+    if (data.orderInfo.isDelayed) parts.push(`\n⚠️ DELAYED: ${data.orderInfo.delayReason || 'Reason not specified'}`);
+    if (data.orderInfo.createdAt || data.orderInfo.orderDate) {
+      parts.push(`Order Date: ${data.orderInfo.orderDate || data.orderInfo.createdAt}`);
+    }
   }
 
   if (data.trackingHistory && data.trackingHistory.length > 0) {

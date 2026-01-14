@@ -9,9 +9,16 @@
  * 2. Looks up order data from database
  * 3. Injects factual context into AI prompt
  * 
+ * Security Features:
+ * - Zod schema validation for all inputs
+ * - Rate limiting (AI preset: 30 req/min)
+ * - Input sanitization
+ * - Cost tracking with daily limits
+ * 
  * @route POST /api/ai/stream
  */
 
+import { NextRequest } from 'next/server';
 import { streamText } from 'ai';
 import { openaiProvider, AI_MODELS, isOpenAIConfigured } from '@/lib/ai';
 import { SYSTEM_PROMPT_REPLY, getReplyGenerationPrompt } from '@/lib/ai/prompts';
@@ -21,6 +28,8 @@ import { lookupOrder } from '@/lib/ai/order-service';
 import { buildRAGContext } from '@/lib/ai/rag-context';
 import { analyzeQueryIntent } from '@/lib/ai/vector/hybrid-router';
 import { semanticSearch } from '@/lib/ai/vector/semantic-search';
+import { rateLimit, rateLimitPresets } from '@/lib/middleware/rate-limit';
+import { aiReplyStreamSchema, safeValidateInput, formatValidationErrors } from '@/lib/utils/sanitize';
 
 // Node.js runtime kullan - PDF processor ve crypto modülü için gerekli
 // Edge runtime Node.js modüllerini desteklemiyor
@@ -28,33 +37,44 @@ export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 /**
- * Request body schema for streaming reply generation
- */
-interface StreamReplyRequest {
-  ticketId: string;
-  customerMessage: string;
-  customerName: string;
-  sentiment: string;
-  priority: string;
-  ticketStatus: string;
-}
-
-/**
  * POST handler for streaming AI reply generation with RAG support
  */
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    // Parse request body
-    const body: StreamReplyRequest = await request.json();
-    const { ticketId, customerMessage, customerName, sentiment, priority, ticketStatus } = body;
+    // =========================================================================
+    // RATE LIMITING
+    // =========================================================================
+    const rateLimitResult = await rateLimit(request, rateLimitPresets.ai);
+    if (rateLimitResult) return rateLimitResult;
 
-    // Validate required fields
-    if (!customerMessage) {
+    // =========================================================================
+    // REQUEST VALIDATION (Zod Schema)
+    // =========================================================================
+    const body = await request.json();
+    const validation = safeValidateInput(aiReplyStreamSchema, body);
+    
+    if (!validation.success) {
       return new Response(
-        JSON.stringify({ error: 'customerMessage is required' }),
+        JSON.stringify({ 
+          error: 'Invalid request',
+          details: formatValidationErrors(validation.error)
+        }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
+
+    const { 
+      ticketId, 
+      customerMessage, 
+      customerName, 
+      sentiment, 
+      priority, 
+      ticketStatus 
+    } = validation.data;
+
+    // =========================================================================
+    // SERVICE AVAILABILITY CHECKS
+    // =========================================================================
 
     // Check if OpenAI is configured
     if (!isOpenAIConfigured()) {

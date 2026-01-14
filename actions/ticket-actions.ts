@@ -4,6 +4,12 @@
  * Next.js 14 Server Actions provide a way to perform server-side operations
  * directly from components without creating API routes.
  * 
+ * Security Features:
+ * - Zod validation for all inputs
+ * - Sanitization of user-provided data
+ * - Type-safe function calls
+ * - Error handling with safe messages
+ * 
  * Benefits:
  * - Type-safe function calls
  * - No need to manually handle fetch() calls
@@ -23,6 +29,12 @@ import {
   getDetailedAnalytics
 } from '@/lib/db/queries';
 import { CreateTicketDto, UpdateTicketDto, Ticket } from '@/types/ticket';
+import { 
+  validationSchemas, 
+  createTicketSchema, 
+  updateTicketSchema,
+  safeValidateInput 
+} from '@/lib/utils/sanitize';
 
 /**
  * Fetch all tickets with optional status filter
@@ -36,11 +48,25 @@ export async function fetchTicketsAction(
   limit = 50
 ) {
   try {
-    const tickets = await getTickets(status, limit);
+    // Validate status if provided
+    if (status) {
+      const statusValidation = validationSchemas.ticketStatus.safeParse(status);
+      if (!statusValidation.success) {
+        return { success: false, error: 'Invalid status value' };
+      }
+    }
+    
+    // Validate limit
+    const limitValidation = validationSchemas.limit.safeParse(limit);
+    if (!limitValidation.success) {
+      return { success: false, error: 'Invalid limit value' };
+    }
+
+    const tickets = await getTickets(status, limitValidation.data);
     return { success: true, data: tickets };
   } catch (error: any) {
     console.error('[fetchTicketsAction] Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to fetch tickets' };
   }
 }
 
@@ -52,11 +78,17 @@ export async function fetchTicketsAction(
  */
 export async function fetchTicketByIdAction(ticketId: string) {
   try {
+    // Validate ticket ID format
+    const idValidation = validationSchemas.ticketId.safeParse(ticketId);
+    if (!idValidation.success) {
+      return { success: false, error: 'Invalid ticket ID format' };
+    }
+
     const ticket = await getTicketById(ticketId);
     return { success: true, data: ticket };
   } catch (error: any) {
     console.error('[fetchTicketByIdAction] Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to fetch ticket' };
   }
 }
 
@@ -68,7 +100,13 @@ export async function fetchTicketByIdAction(ticketId: string) {
  */
 export async function createTicketAction(ticketData: CreateTicketDto) {
   try {
-    const newTicket = await createTicket(ticketData);
+    // Validate input with Zod schema
+    const validation = safeValidateInput(createTicketSchema, ticketData);
+    if (!validation.success) {
+      return { success: false, error: 'Invalid ticket data' };
+    }
+
+    const newTicket = await createTicket(validation.data);
     
     // Revalidate the tickets list page
     revalidatePath('/dashboard/tickets');
@@ -77,7 +115,7 @@ export async function createTicketAction(ticketData: CreateTicketDto) {
     return { success: true, data: newTicket };
   } catch (error: any) {
     console.error('[createTicketAction] Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to create ticket' };
   }
 }
 
@@ -93,7 +131,19 @@ export async function updateTicketAction(
   updates: UpdateTicketDto
 ) {
   try {
-    const updatedTicket = await updateTicket(ticketId, updates);
+    // Validate ticket ID
+    const idValidation = validationSchemas.ticketId.safeParse(ticketId);
+    if (!idValidation.success) {
+      return { success: false, error: 'Invalid ticket ID format' };
+    }
+
+    // Validate update data
+    const updateValidation = safeValidateInput(updateTicketSchema, updates);
+    if (!updateValidation.success) {
+      return { success: false, error: 'Invalid update data' };
+    }
+
+    const updatedTicket = await updateTicket(ticketId, updateValidation.data);
     
     // Revalidate affected pages
     revalidatePath('/dashboard/tickets');
@@ -103,7 +153,7 @@ export async function updateTicketAction(
     return { success: true, data: updatedTicket };
   } catch (error: any) {
     console.error('[updateTicketAction] Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to update ticket' };
   }
 }
 
@@ -115,6 +165,12 @@ export async function updateTicketAction(
  */
 export async function deleteTicketAction(ticketId: string) {
   try {
+    // Validate ticket ID
+    const idValidation = validationSchemas.ticketId.safeParse(ticketId);
+    if (!idValidation.success) {
+      return { success: false, error: 'Invalid ticket ID format' };
+    }
+
     await deleteTicket(ticketId);
     
     // Revalidate the tickets list page
@@ -124,7 +180,7 @@ export async function deleteTicketAction(ticketId: string) {
     return { success: true };
   } catch (error: any) {
     console.error('[deleteTicketAction] Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to delete ticket' };
   }
 }
 
@@ -162,6 +218,6 @@ export async function fetchDetailedAnalyticsAction() {
     return { success: true, data: analytics };
   } catch (error: any) {
     console.error('[fetchDetailedAnalyticsAction] Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'Failed to fetch analytics' };
   }
 }

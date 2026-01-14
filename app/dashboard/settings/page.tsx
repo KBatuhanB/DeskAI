@@ -20,8 +20,6 @@ import {
   Palette,
   Shield,
   Save,
-  RotateCcw,
-  Download,
   Upload,
   Check,
   X,
@@ -119,28 +117,96 @@ const TIMEZONE_OPTIONS = [
 // ============================================================================
 
 function ProfileTab() {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
-    name: 'Admin User',
-    email: 'admin@novalojistik.com',
+    name: user?.name || 'Admin User',
+    email: user?.email || 'admin@novalojistik.com',
     phone: '+90 555 123 4567',
     department: 'Customer Service',
     language: 'en',
     timezone: 'Europe/Istanbul',
   });
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url || null);
+  const [avatarFile, setAvatarFile] = useState<string | null>(null); // New avatar file to upload
+  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (2MB max)
+    if (file.size > 2 * 1024 * 1024) {
+      alert('File size must be less than 2MB');
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.match(/image\/(jpeg|jpg|png|gif)/)) {
+      alert('Only JPG, PNG, and GIF files are allowed');
+      return;
+    }
+
+    // Convert to base64 for preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64Data = reader.result as string;
+      
+      // Set preview and store file for later upload
+      setAvatarUrl(base64Data);
+      setAvatarFile(base64Data);
+    };
+    
+    reader.onerror = () => {
+      alert('Failed to read file');
+    };
+    
+    reader.readAsDataURL(file)
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     setSaveSuccess(false);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    try {
+      // Upload avatar if changed
+      if (avatarFile && user?.id) {
+        const { updateUserAvatarAction } = await import('@/actions/auth-actions');
+        const avatarResult = await updateUserAvatarAction(avatarFile);
+        
+        if (!avatarResult.success) {
+          alert(avatarResult.error || 'Failed to upload photo');
+        }
+      }
 
-    setIsSaving(false);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+      // Update user profile
+      if (user?.id) {
+        const { updateUserAction } = await import('@/actions/auth-actions');
+        const result = await updateUserAction(user.id, {
+          name: formData.name,
+        });
+        
+        if (!result.success) {
+          alert(result.error || 'Failed to update profile');
+          setIsSaving(false);
+          return;
+        }
+      }
+
+      setIsSaving(false);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+      
+      // Reload page to update all user data
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (error) {
+      console.error('Save failed:', error);
+      alert('Failed to save changes');
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -155,14 +221,34 @@ function ProfileTab() {
         <CardContent className="space-y-4">
           {/* Avatar */}
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-2xl font-bold text-primary-foreground">
-              {formData.name.split(' ').map(n => n[0]).join('')}
-            </div>
+            {avatarUrl ? (
+              <img 
+                src={avatarUrl} 
+                alt="Profile" 
+                className="w-20 h-20 rounded-full object-cover border-2 border-border"
+              />
+            ) : (
+              <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-2xl font-bold text-primary-foreground">
+                {formData.name.split(' ').map(n => n[0]).join('')}
+              </div>
+            )}
             <div>
-              <Button type="button" variant="outline" size="sm">
+              <Button 
+                type="button" 
+                variant="outline" 
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Upload className="w-4 h-4 mr-2" />
                 Upload Photo
               </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/gif"
+                className="hidden"
+                onChange={handleAvatarUpload}
+              />
               <p className="text-xs text-muted-foreground mt-1">
                 JPG, PNG or GIF. Maximum 2MB.
               </p>
@@ -797,43 +883,16 @@ function SecurityTab() {
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabValue>('profile');
-  const { resetToDefaults, exportSettings, importSettings } = useSettings();
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-
-  const handleExport = () => {
-    const data = exportSettings();
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'deskai-settings.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = event => {
-      const content = event.target?.result as string;
-      importSettings(content);
-    };
-    reader.readAsText(file);
-  };
 
   return (
-    <div className="container mx-auto py-6 px-4 max-w-5xl">
+    <div className="container mx-auto max-w-5xl">
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground mt-1">
-          Manage your account and application preferences.
-        </p>
-      </div>
+          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground mt-1">
+            Manage your account and application preferences.
+          </p>
+        </div>
 
       {/* Admin Quick Actions */}
       <AdminSection />
@@ -852,33 +911,6 @@ export default function SettingsPage() {
               );
             })}
           </TabsList>
-
-          {/* Settings Actions */}
-          <div className="hidden md:flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Import
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json"
-              className="hidden"
-              onChange={handleImport}
-            />
-            <Button variant="outline" size="sm" onClick={resetToDefaults}>
-              <RotateCcw className="w-4 h-4 mr-2" />
-              Reset
-            </Button>
-          </div>
         </div>
 
         <TabsContent value="profile">

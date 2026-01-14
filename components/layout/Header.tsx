@@ -130,9 +130,17 @@ export function Header({ onMenuClick }: HeaderProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild suppressHydrationWarning>
             <Button variant="ghost" size="icon" className="rounded-full" suppressHydrationWarning>
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">
-                {userInitials}
-              </div>
+              {user?.avatar_url ? (
+                <img 
+                  src={user.avatar_url} 
+                  alt={user.name || 'User'} 
+                  className="w-8 h-8 rounded-full object-cover border border-border"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">
+                  {userInitials}
+                </div>
+              )}
               <span className="sr-only">User menu</span>
             </Button>
           </DropdownMenuTrigger>

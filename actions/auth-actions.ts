@@ -46,6 +46,16 @@ import {
   UserProfileAnalytics,
   verifyUserPassword,
 } from '@/lib/db/user-queries';
+import {
+  logLoginSuccess,
+  logLoginFailed,
+  logLogout,
+  logUserCreated,
+  logUserUpdated,
+  logUserDeleted,
+  logUserRoleChanged,
+  logPasswordChanged,
+} from '@/lib/services/audit-service';
 
 // ============================================================================
 // CONSTANTS
@@ -71,10 +81,14 @@ export async function loginAction(credentials: LoginCredentials): Promise<{
   try {
     // Validate input
     if (!credentials.email || !credentials.password) {
+      // Audit: Eksik bilgi ile login denemesi
+      await logLoginFailed(credentials.email || 'unknown', 'Eksik email veya şifre');
       return { success: false, error: 'Email and password are required' };
     }
 
     if (!isValidEmail(credentials.email)) {
+      // Audit: Geçersiz email formatı
+      await logLoginFailed(credentials.email, 'Geçersiz email formatı');
       return { success: false, error: 'Invalid email address' };
     }
 
@@ -82,15 +96,22 @@ export async function loginAction(credentials: LoginCredentials): Promise<{
     const user = await authenticateUser(credentials.email, credentials.password);
     
     if (!user) {
+      // Audit: Hatalı şifre veya kullanıcı bulunamadı
+      await logLoginFailed(credentials.email, 'Geçersiz kimlik bilgileri');
       return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.INVALID_CREDENTIALS] };
     }
 
     // Create session
     await createSession(user);
 
+    // Audit: Başarılı login
+    await logLoginSuccess(user.id, user.email);
+
     return { success: true };
   } catch (error: any) {
     console.error('[loginAction] Error:', error);
+    // Audit: Beklenmedik hata
+    await logLoginFailed(credentials.email || 'unknown', `Sistem hatası: ${error.message}`);
     return { success: false, error: 'An error occurred, please try again' };
   }
 }
@@ -106,7 +127,15 @@ export async function loginAction(credentials: LoginCredentials): Promise<{
  * ve state senkronizasyonu sağlanıyor.
  */
 export async function logoutAction(): Promise<void> {
+  // Logout öncesi mevcut kullanıcıyı al (audit için)
+  const user = await getCurrentUser();
+  
   await destroySession();
+  
+  // Audit: Logout işlemi
+  if (user) {
+    await logLogout(user.id, user.email);
+  }
   // NOT: redirect() kullanma! Client side yönlendirme işlenir
 }
 
@@ -164,7 +193,7 @@ export async function createUserAction(userData: CreateUserDto): Promise<{
 }> {
   try {
     // Require admin
-    await requireAdmin();
+    const adminUser = await requireAdmin();
 
     // Validate email
     if (!isValidEmail(userData.email)) {
@@ -183,6 +212,15 @@ export async function createUserAction(userData: CreateUserDto): Promise<{
     if (!user) {
       return { success: false, error: 'Failed to create user' };
     }
+
+    // Audit: Yeni kullanıcı oluşturuldu
+    await logUserCreated(
+      adminUser.id,
+      adminUser.email,
+      user.id,
+      user.email,
+      user.role
+    );
 
     revalidatePath('/dashboard/settings/users');
     return { success: true, user };
@@ -255,7 +293,7 @@ export async function updateUserRoleAction(
   error?: string;
 }> {
   try {
-    await requireAdmin();
+    const adminUser = await requireAdmin();
     
     // Fetch user to check if protected
     const user = await getUserById(userId);
@@ -271,11 +309,22 @@ export async function updateUserRoleAction(
       };
     }
     
+    const oldRole = user.role;
     const updatedUser = await updateUserRole(userId, role);
     
     if (!updatedUser) {
       return { success: false, error: 'Update failed' };
     }
+
+    // Audit: Rol değişikliği
+    await logUserRoleChanged(
+      adminUser.id,
+      adminUser.email,
+      userId,
+      user.email,
+      oldRole,
+      role
+    );
 
     revalidatePath('/dashboard/settings/users');
     return { success: true };
@@ -336,6 +385,16 @@ export async function updatePasswordAction(
       return { success: false, error: 'Şifre güncellenirken bir hata oluştu' };
     }
 
+    // Audit: Şifre değişikliği
+    const targetUser = await getUserById(userId);
+    if (targetUser) {
+      await logPasswordChanged(
+        userId,
+        targetUser.email,
+        currentUser.id !== userId // Admin tarafından mı değiştirildi?
+      );
+    }
+
     console.log('[updatePasswordAction] ✅ Şifre başarıyla güncellendi. User ID:', userId);
     return { success: true };
   } catch (error: any) {
@@ -378,6 +437,7 @@ export async function deleteUserAction(userId: string): Promise<{
     }
 
     console.log('[deleteUserAction] Attempting to delete user:', userId, user.email);
+    const deletedUserEmail = user.email; // Silmeden önce kaydet
     const success = await deleteUser(userId);
     
     if (!success) {
@@ -387,6 +447,14 @@ export async function deleteUserAction(userId: string): Promise<{
         error: 'Failed to delete user. Please check server logs for details.' 
       };
     }
+
+    // Audit: Kullanıcı silindi
+    await logUserDeleted(
+      admin.id,
+      admin.email,
+      userId,
+      deletedUserEmail
+    );
 
     console.log('[deleteUserAction] Successfully deleted user:', userId);
     revalidatePath('/dashboard/settings/users');

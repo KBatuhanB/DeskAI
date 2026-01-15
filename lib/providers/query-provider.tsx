@@ -157,6 +157,14 @@ export const queryKeys = {
     suggestions: (ticketId: string) => [...queryKeys.ai.all, 'suggestions', ticketId] as const,
     history: (conversationId: string) => [...queryKeys.ai.all, 'history', conversationId] as const,
   },
+  
+  // Audit log query keys
+  auditLogs: {
+    all: ['audit-logs'] as const,
+    lists: () => [...queryKeys.auditLogs.all, 'list'] as const,
+    list: (filters?: Record<string, unknown>) => [...queryKeys.auditLogs.lists(), filters] as const,
+    stats: () => [...queryKeys.auditLogs.all, 'stats'] as const,
+  },
 } as const;
 
 // Type exports

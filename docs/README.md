@@ -57,6 +57,7 @@ Deep dive into specific features and how they work.
 #### Data Management
 - [React Query](./features/react-query.md) - Data fetching, caching, and state management
 - [Error Tracking](./features/error-tracking.md) - Sentry integration for monitoring
+- [Audit Logging](./features/audit-logging.md) - System activity tracking and compliance
 
 ### 🧩 Components
 Guide to all UI components and their purpose.
@@ -113,6 +114,7 @@ Detailed documentation of every file in the project.
 - **See how orders are fetched** → Check [Order Service](./features/order-service/overview.md)
 - **Use React Query for data** → Read [React Query](./features/react-query.md)
 - **Set up error tracking** → Check [Error Tracking](./features/error-tracking.md)
+- **View system activity logs** → See [Audit Logging](./features/audit-logging.md)
 - **Add input validation** → See [Input Validation](./security/validation.md)
 - **Add rate limiting** → Check [Rate Limiting](./security/rate-limiting.md)
 - **Write tests** → Read [Testing Guide](./security/testing.md)

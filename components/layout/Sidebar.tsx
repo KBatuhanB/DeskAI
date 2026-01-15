@@ -30,6 +30,7 @@ import {
   Users,
   User,
   ClipboardCheck,
+  FileText,
 } from "lucide-react"
 
 // Type-safe Link wrapper to handle strict routing types
@@ -81,6 +82,12 @@ const navItems: NavItem[] = [
     title: "Users",
     href: "/dashboard/settings/users",
     icon: Users,
+    adminOnly: true,
+  },
+  {
+    title: "Audit Logs",
+    href: "/dashboard/audit-logs",
+    icon: FileText,
     adminOnly: true,
   },
   {

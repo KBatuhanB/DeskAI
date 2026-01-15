@@ -19,28 +19,28 @@ export const SENTIMENT_CONFIG: Record<SentimentType, {
   emoji: string;
 }> = {
   angry: {
-    label: 'Çok Kızgın',
+    label: 'Very Angry',
     color: 'text-red-700',
     bgColor: 'bg-red-500',
     icon: '😡',
     emoji: '😡',
   },
   neutral: {
-    label: 'Normal',
+    label: 'Neutral',
     color: 'text-blue-700',
     bgColor: 'bg-blue-500',
     icon: '🤔',
     emoji: '🤔',
   },
   potential: {
-    label: 'Potansiyel Müşteri',
+    label: 'Potential Customer',
     color: 'text-purple-700',
     bgColor: 'bg-purple-500',
     icon: '💼',
     emoji: '💼',
   },
   satisfied: {
-    label: 'Memnun',
+    label: 'Satisfied',
     color: 'text-green-700',
     bgColor: 'bg-green-500',
     icon: '😊',
@@ -58,12 +58,12 @@ export const PRIORITY_CONFIG: Record<PriorityLevel, {
   bgColor: string;
 }> = {
   urgent: {
-    label: 'Acil',
+    label: 'Urgent',
     color: 'text-red-600',
     bgColor: 'bg-red-50',
   },
   high: {
-    label: 'Yüksek',
+    label: 'High',
     color: 'text-orange-600',
     bgColor: 'bg-orange-50',
   },
@@ -73,7 +73,7 @@ export const PRIORITY_CONFIG: Record<PriorityLevel, {
     bgColor: 'bg-blue-50',
   },
   low: {
-    label: 'Düşük',
+    label: 'Low',
     color: 'text-gray-600',
     bgColor: 'bg-gray-50',
   },
@@ -89,17 +89,17 @@ export const STATUS_CONFIG: Record<TicketStatus, {
   bgColor: string;
 }> = {
   open: {
-    label: 'Açık',
+    label: 'Open',
     color: 'text-yellow-700',
     bgColor: 'bg-yellow-100',
   },
   in_progress: {
-    label: 'İşlemde',
+    label: 'In Progress',
     color: 'text-blue-700',
     bgColor: 'bg-blue-100',
   },
   closed: {
-    label: 'Kapatıldı',
+    label: 'Closed',
     color: 'text-gray-700',
     bgColor: 'bg-gray-100',
   },

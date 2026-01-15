@@ -23,6 +23,16 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// Log service role key status (important for debugging)
+if (typeof window === 'undefined') { // Server-side only
+  if (!supabaseServiceRoleKey) {
+    console.warn('⚠️ [Supabase] SERVICE_ROLE_KEY missing - using anon key (RLS applies!)');
+    console.warn('⚠️ [Supabase] Admin operations (user deletion, etc.) may fail');
+  } else {
+    console.log('✅ [Supabase] SERVICE_ROLE_KEY loaded - RLS bypassed for admin operations');
+  }
+}
+
 /**
  * Supabase Client Instance (Anon Key)
  * 

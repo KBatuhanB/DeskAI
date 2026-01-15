@@ -34,6 +34,8 @@ import {
   AlertTriangle,
   Users,
   ChevronRight,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,6 +66,9 @@ import { useSettings } from '@/hooks/useSettings';
 import { ThemeMode, FontSize } from '@/types/settings';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/use-toast';
+import { updatePasswordAction } from '@/actions/auth-actions';
+import { updatePasswordSchema } from '@/lib/utils/sanitize';
 
 // ============================================================================
 // TYPES
@@ -744,12 +749,81 @@ function AppearanceTab() {
 // ============================================================================
 
 function SecurityTab() {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
   const [passwords, setPasswords] = useState({
     current: '',
     new: '',
     confirm: '',
   });
+
+  const handlePasswordUpdate = async () => {
+    if (!user?.id) {
+      toast({
+        title: 'Error',
+        description: 'User not found',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Validate with schema
+    try {
+      updatePasswordSchema.parse({
+        currentPassword: passwords.current,
+        newPassword: passwords.new,
+        confirmPassword: passwords.confirm,
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Validation Error',
+        description: error.errors?.[0]?.message || 'Please check your inputs',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsUpdating(true);
+
+    try {
+      const result = await updatePasswordAction(
+        user.id,
+        passwords.current,
+        passwords.new
+      );
+
+      if (result.success) {
+        toast({
+          title: 'Success',
+          description: 'Your password has been updated successfully',
+        });
+        // Reset form and hide
+        setPasswords({ current: '', new: '', confirm: '' });
+        setShowChangePassword(false);
+      } else {
+        toast({
+          title: 'Error',
+          description: result.error || 'Failed to update password',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'An unexpected error occurred',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -768,39 +842,83 @@ function SecurityTab() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="current-password">Current Password</Label>
-                <Input
-                  id="current-password"
-                  type="password"
-                  value={passwords.current}
-                  onChange={e => setPasswords({ ...passwords, current: e.target.value })}
-                />
+                <div className="relative">
+                  <Input
+                    id="current-password"
+                    type={showPasswords.current ? 'text' : 'password'}
+                    value={passwords.current}
+                    onChange={e => setPasswords({ ...passwords, current: e.target.value })}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPasswords.current ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="new-password">New Password</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  value={passwords.new}
-                  onChange={e => setPasswords({ ...passwords, new: e.target.value })}
-                />
+                <div className="relative">
+                  <Input
+                    id="new-password"
+                    type={showPasswords.new ? 'text' : 'password'}
+                    value={passwords.new}
+                    onChange={e => setPasswords({ ...passwords, new: e.target.value })}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPasswords.new ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirm-password">Confirm New Password</Label>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  value={passwords.confirm}
-                  onChange={e => setPasswords({ ...passwords, confirm: e.target.value })}
-                />
+                <div className="relative">
+                  <Input
+                    id="confirm-password"
+                    type={showPasswords.confirm ? 'text' : 'password'}
+                    value={passwords.confirm}
+                    onChange={e => setPasswords({ ...passwords, confirm: e.target.value })}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPasswords.confirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div className="flex gap-2">
-                <Button>Update Password</Button>
+                <Button 
+                  onClick={handlePasswordUpdate}
+                  disabled={isUpdating || !passwords.current || !passwords.new || !passwords.confirm}
+                >
+                  {isUpdating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    'Update Password'
+                  )}
+                </Button>
                 <Button
                   variant="outline"
                   onClick={() => {
                     setShowChangePassword(false);
                     setPasswords({ current: '', new: '', confirm: '' });
+                    setShowPasswords({ current: false, new: false, confirm: false });
                   }}
+                  disabled={isUpdating}
                 >
                   Cancel
                 </Button>

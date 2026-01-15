@@ -44,6 +44,7 @@ import {
   getUserById,
   getUserProfileAnalytics,
   UserProfileAnalytics,
+  verifyUserPassword,
 } from '@/lib/db/user-queries';
 
 // ============================================================================
@@ -285,43 +286,61 @@ export async function updateUserRoleAction(
 }
 
 /**
- * Update user password
- * Users can update their own password, admins can update anyone
+ * Kullanıcı şifresini güncelle
  * 
- * @param userId - User ID
- * @param newPassword - New password
+ * Güvenlik kontrolleri:
+ * - Kullanıcı sadece kendi şifresini değiştirebilir (admin hariç)
+ * - Mevcut şifre doğrulaması zorunlu (kendi şifresini değiştirirken)
+ * - Yeni şifre güçlü şifre kurallarına uymalı
+ * 
+ * @param userId - Şifresi değiştirilecek kullanıcının ID'si
+ * @param currentPassword - Doğrulama için mevcut şifre
+ * @param newPassword - Yeni şifre (plain text)
+ * @returns İşlem sonucu ve varsa hata mesajı
  */
 export async function updatePasswordAction(
   userId: string,
+  currentPassword: string,
   newPassword: string
 ): Promise<{
   success: boolean;
   error?: string;
 }> {
   try {
+    // Oturum kontrolü
     const currentUser = await requireAuth();
     
-    // Users can only update their own password unless admin
+    // Yetki kontrolü: Kullanıcı sadece kendi şifresini değiştirebilir, admin herkesinki
     if (currentUser.id !== userId && currentUser.role !== 'admin') {
       return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.FORBIDDEN] };
     }
 
-    // Validate password
+    // Mevcut şifre doğrulaması (kullanıcı kendi şifresini değiştiriyorsa)
+    if (currentUser.id === userId) {
+      const isCurrentPasswordValid = await verifyUserPassword(userId, currentPassword);
+      if (!isCurrentPasswordValid) {
+        return { success: false, error: 'Mevcut şifre yanlış' };
+      }
+    }
+
+    // Yeni şifre güç kontrolü (min 8 karakter, büyük-küçük harf, rakam)
     const passwordValidation = validatePassword(newPassword);
     if (!passwordValidation.valid) {
       return { success: false, error: passwordValidation.errors.join(', ') };
     }
 
+    // Şifreyi güncelle (bcrypt ile hashlenecek)
     const success = await updateUserPassword(userId, newPassword);
     
     if (!success) {
-      return { success: false, error: 'Failed to update password' };
+      return { success: false, error: 'Şifre güncellenirken bir hata oluştu' };
     }
 
+    console.log('[updatePasswordAction] ✅ Şifre başarıyla güncellendi. User ID:', userId);
     return { success: true };
   } catch (error: any) {
-    console.error('[updatePasswordAction] Error:', error);
-    return { success: false, error: 'An error occurred' };
+    console.error('[updatePasswordAction] ❌ Hata:', error);
+    return { success: false, error: 'Şifre güncellenirken beklenmeyen bir hata oluştu' };
   }
 }
 
@@ -358,17 +377,27 @@ export async function deleteUserAction(userId: string): Promise<{
       };
     }
 
+    console.log('[deleteUserAction] Attempting to delete user:', userId, user.email);
     const success = await deleteUser(userId);
     
     if (!success) {
-      return { success: false, error: 'Failed to delete user' };
+      console.error('[deleteUserAction] Delete operation failed for user:', userId);
+      return { 
+        success: false, 
+        error: 'Failed to delete user. Please check server logs for details.' 
+      };
     }
 
+    console.log('[deleteUserAction] Successfully deleted user:', userId);
     revalidatePath('/dashboard/settings/users');
     return { success: true };
   } catch (error: any) {
     console.error('[deleteUserAction] Error:', error);
-    return { success: false, error: 'An error occurred' };
+    const errorMessage = error?.message || 'An unexpected error occurred';
+    return { 
+      success: false, 
+      error: `Delete failed: ${errorMessage}` 
+    };
   }
 }
 

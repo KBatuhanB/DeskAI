@@ -149,6 +149,7 @@ Deploy your Next.js app on [Vercel Platform](https://vercel.com/new).
 # Required
 NEXT_PUBLIC_SUPABASE_URL=your_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key  # CRITICAL for admin ops!
 OPENAI_API_KEY=your_key
 
 # Security (keep false for public deployments)
@@ -156,6 +157,54 @@ NEXT_PUBLIC_ENABLE_EVALUATION=false
 ```
 
 See [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for details.
+
+## 🔧 Troubleshooting
+
+### Admin Operations Fail (User Deletion, etc.)
+
+**Symptom:** "An error occurred" when trying to delete users or perform admin operations.
+
+**Cause:** Missing `SUPABASE_SERVICE_ROLE_KEY` environment variable.
+
+**Solution:**
+
+1. **Check .env.local file** - Ensure it contains:
+   ```bash
+   SUPABASE_SERVICE_ROLE_KEY=eyJhbGc...
+   ```
+
+2. **Restart development server:**
+   ```bash
+   # Stop server (Ctrl+C)
+   npm run dev  # Start again
+   ```
+
+3. **Verify key is loaded** - Check server console on startup:
+   ```
+   ✅ [Supabase] SERVICE_ROLE_KEY loaded - RLS bypassed
+   ```
+
+4. **Find your service role key:**
+   - Go to Supabase Dashboard
+   - Navigate to: Settings > API
+   - Copy `service_role` key (secret)
+   - Add to `.env.local`
+
+**Without this key:**
+- Admin operations will fail silently
+- Row Level Security (RLS) blocks deletions
+- Anon key is used instead (limited permissions)
+
+### Environment Variables Not Loading
+
+**Solution:** Always restart the development server after changing `.env.local`:
+
+```bash
+# Kill server (Ctrl+C or Ctrl+D)
+npm run dev  # Restart
+```
+
+Environment variables are only loaded at server startup!
 
 ## 📝 License
 

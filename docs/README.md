@@ -54,6 +54,10 @@ Deep dive into specific features and how they work.
 - [Overview](./features/order-service/overview.md) - How we look up orders
 - [Supabase Integration](./features/order-service/supabase-integration.md) - Real database connection
 
+#### Data Management
+- [React Query](./features/react-query.md) - Data fetching, caching, and state management
+- [Error Tracking](./features/error-tracking.md) - Sentry integration for monitoring
+
 ### 🧩 Components
 Guide to all UI components and their purpose.
 
@@ -107,6 +111,8 @@ Detailed documentation of every file in the project.
 - **Understand RAG** → Check [RAG Pipeline](./features/ai-integration/rag-pipeline.md)
 - **Learn about Hybrid RAG** → Read [Hybrid RAG Overview](./features/hybrid-rag/overview.md)
 - **See how orders are fetched** → Check [Order Service](./features/order-service/overview.md)
+- **Use React Query for data** → Read [React Query](./features/react-query.md)
+- **Set up error tracking** → Check [Error Tracking](./features/error-tracking.md)
 - **Add input validation** → See [Input Validation](./security/validation.md)
 - **Add rate limiting** → Check [Rate Limiting](./security/rate-limiting.md)
 - **Write tests** → Read [Testing Guide](./security/testing.md)

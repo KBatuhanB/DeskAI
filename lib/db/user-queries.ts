@@ -229,6 +229,40 @@ export async function updateUserPassword(id: string, newPassword: string): Promi
 }
 
 /**
+ * Kullanıcının mevcut şifresini doğrula
+ * 
+ * Şifre değiştirme işlemlerinde güvenlik için kullanılır.
+ * password_hash alanı güvenlik nedeniyle getUserById'de dönülmez,
+ * bu fonksiyon sadece şifre doğrulama amacıyla kullanılır.
+ * 
+ * @param userId - Kullanıcı UUID'si
+ * @param password - Doğrulanacak plain text şifre
+ * @returns Şifre doğruysa true, değilse false
+ */
+export async function verifyUserPassword(userId: string, password: string): Promise<boolean> {
+  try {
+    // Sadece password_hash alanını çek (güvenlik için minimum veri)
+    const { data, error } = await supabaseAdmin
+      .from('users')
+      .select('password_hash')
+      .eq('id', userId)
+      .single();
+
+    if (error || !data) {
+      console.error('[verifyUserPassword] User not found or error:', error);
+      return false;
+    }
+
+    // bcrypt ile şifre karşılaştırması
+    const isValid = await verifyPassword(password, data.password_hash);
+    return isValid;
+  } catch (error) {
+    console.error('[verifyUserPassword] Error:', error);
+    return false;
+  }
+}
+
+/**
  * Update last active timestamp
  * 
  * @param id - User ID
@@ -247,26 +281,93 @@ export async function updateLastActive(id: string): Promise<void> {
 /**
  * Delete user (admin only)
  * 
+ * Deletes user and all related data. Foreign key constraints handle cleanup:
+ * - Sessions: CASCADE delete (automatic)
+ * - User stats: Manual delete required (no CASCADE)
+ * 
+ * CRITICAL: Requires SUPABASE_SERVICE_ROLE_KEY to bypass RLS!
+ * 
  * @param id - User ID
- * @returns True if successful
+ * @returns True if successful, false otherwise
  */
 export async function deleteUser(id: string): Promise<boolean> {
   try {
-    // Delete user stats first (foreign key constraint)
-    await supabaseAdmin
+    console.log('[deleteUser] ====================================');
+    console.log('[deleteUser] Starting deletion for user:', id);
+    
+    // Check if we're using admin client with service role
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const isUsingServiceRole = !!serviceRoleKey;
+    console.log('[deleteUser] Using service role key:', isUsingServiceRole);
+    console.log('[deleteUser] Service role key length:', serviceRoleKey?.length || 0);
+    
+    if (!isUsingServiceRole) {
+      console.error('[deleteUser] ❌ CRITICAL: SERVICE_ROLE_KEY is missing!');
+      console.error('[deleteUser] ❌ Row Level Security (RLS) will block this deletion!');
+      console.error('[deleteUser] ❌ Please restart the server after setting SUPABASE_SERVICE_ROLE_KEY');
+      throw new Error('SUPABASE_SERVICE_ROLE_KEY environment variable is required for user deletion. Please restart the server.');
+    }
+    
+    // Step 1: Delete user stats (if exists - foreign key constraint, no CASCADE)
+    console.log('[deleteUser] Step 1: Attempting to delete user_stats...');
+    const { error: statsError, count: statsCount } = await supabaseAdmin
       .from('user_stats')
       .delete()
-      .eq('user_id', id);
+      .eq('user_id', id)
+      .select('*', { count: 'exact', head: true });
     
-    const { error } = await supabaseAdmin
+    if (statsError) {
+      console.warn('[deleteUser] ⚠️ Stats deletion error (might not exist):', statsError);
+      console.warn('[deleteUser] Error code:', statsError.code);
+      console.warn('[deleteUser] Error message:', statsError.message);
+      // Continue anyway - user_stats might not exist for this user
+    } else {
+      console.log('[deleteUser] ✅ User stats deleted or didn\'t exist (count:', statsCount, ')');
+    }
+    
+    // Step 2: Delete user record (sessions will CASCADE automatically)
+    console.log('[deleteUser] Step 2: Attempting to delete user record...');
+    const { error: userError, count: userCount, data: deletedData } = await supabaseAdmin
       .from('users')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .select('*', { count: 'exact' });
 
-    if (error) throw new Error(handleSupabaseError(error));
+    if (userError) {
+      console.error('[deleteUser] ❌ FATAL: User deletion failed!');
+      console.error('[deleteUser] Error code:', userError.code);
+      console.error('[deleteUser] Error message:', userError.message);
+      console.error('[deleteUser] Error hint:', userError.hint);
+      console.error('[deleteUser] Error details:', JSON.stringify(userError, null, 2));
+      
+      // Special handling for RLS errors
+      if (userError.code === '42501' || userError.message?.includes('policy')) {
+        console.error('[deleteUser] ❌ This is a Row Level Security (RLS) policy error!');
+        console.error('[deleteUser] ❌ The SERVICE_ROLE_KEY may not be working correctly.');
+        console.error('[deleteUser] ❌ Please verify the key and restart the server!');
+      }
+      
+      throw new Error(handleSupabaseError(userError));
+    }
+    
+    if (userCount === 0) {
+      console.warn('[deleteUser] ⚠️ No user was deleted (count: 0) - user may not exist');
+      return false;
+    }
+    
+    console.log('[deleteUser] ✅ User record deleted successfully (count:', userCount, ')');
+    console.log('[deleteUser] ✅ Deleted user data:', JSON.stringify(deletedData, null, 2));
+    console.log('[deleteUser] ✅ Deletion completed successfully');
+    console.log('[deleteUser] ====================================');
     return true;
   } catch (error) {
-    console.error('[deleteUser] Error:', error);
+    console.error('[deleteUser] ❌ EXCEPTION CAUGHT:', error);
+    if (error instanceof Error) {
+      console.error('[deleteUser] Error name:', error.name);
+      console.error('[deleteUser] Error message:', error.message);
+      console.error('[deleteUser] Error stack:', error.stack);
+    }
+    console.error('[deleteUser] ====================================');
     return false;
   }
 }

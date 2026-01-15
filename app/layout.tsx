@@ -2,7 +2,12 @@
  * Root Layout
  * 
  * The root layout component that wraps all pages.
- * Includes global styles, fonts, auth provider, and toast notifications.
+ * Includes global styles, fonts, auth provider, query provider, and toast notifications.
+ * 
+ * Providers Order (dıştan içe):
+ * 1. QueryProvider - React Query için global state
+ * 2. AuthProvider - Kullanıcı authentication state
+ * 3. Toaster - Toast bildirimleri
  */
 
 import type { Metadata } from "next";
@@ -10,6 +15,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/context/AuthContext";
+import { QueryProvider } from "@/lib/providers/query-provider";
 import { getCurrentUser } from "@/lib/auth/session";
 
 const geistSans = Geist({
@@ -41,9 +47,11 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AuthProvider initialUser={initialUser}>
-          {children}
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider initialUser={initialUser}>
+            {children}
+          </AuthProvider>
+        </QueryProvider>
         <Toaster />
       </body>
     </html>

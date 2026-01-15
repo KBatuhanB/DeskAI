@@ -208,8 +208,43 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          {/* Test Credentials */}
+          <div className="mt-6 pt-4 border-t border-border/50">
+            <p className="text-xs font-semibold text-muted-foreground mb-3 text-center">
+              Test Credentials
+            </p>
+            <div className="space-y-2 text-xs">
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-800 border border-border">
+                <p className="font-semibold mb-2 text-white">Agent Account</p>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-16 font-medium">Email:</span>
+                    <code className="flex-1 bg-muted px-2 py-1 rounded text-xs font-mono break-all">batuhankelami@gmail.com</code>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-16 font-medium">Password:</span>
+                    <code className="flex-1 bg-muted px-2 py-1 rounded text-xs font-mono">Agent123</code>
+                  </div>
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-800 border border-border">
+                <p className="font-semibold mb-2 text-white">Admin Account</p>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-16 font-medium">Email:</span>
+                    <code className="flex-1 bg-muted px-2 py-1 rounded text-xs font-mono break-all">admin@novalojistik.com</code>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground w-16 font-medium">Password:</span>
+                    <code className="flex-1 bg-muted px-2 py-1 rounded text-xs font-mono">Admin123</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Footer */}
-          <div className="mt-8 pt-6 border-t border-border/50 text-center">
+          <div className="mt-6 pt-4 border-t border-border/50 text-center">
             <p className="text-sm font-medium text-foreground/80">
               Nova Logistics Support System
             </p>

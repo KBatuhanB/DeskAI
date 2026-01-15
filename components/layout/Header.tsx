@@ -95,18 +95,13 @@ export function Header({ onMenuClick }: HeaderProps) {
         </Button>
 
         {/* Search Bar */}
-        <div className="hidden md:flex items-center relative group">
-          <Search className="absolute left-3 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary" />
+        <div className="hidden md:flex items-center relative">
+          <Search className="absolute left-3 w-4 h-4 text-muted-foreground" />
           <Input
             type="search"
             placeholder="Search tickets..."
-            className="w-72 pl-9 bg-muted/50 border-transparent hover:bg-muted/80 focus:bg-background focus:border-border transition-all duration-200"
+            className="w-64 pl-9"
           />
-          <div className="absolute right-3 hidden group-focus-within:flex">
-            <kbd className="px-1.5 py-0.5 text-[10px] font-medium bg-background border rounded text-muted-foreground">
-              ⌘K
-            </kbd>
-          </div>
         </div>
       </div>
 
@@ -135,92 +130,69 @@ export function Header({ onMenuClick }: HeaderProps) {
         {/* User Profile Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild suppressHydrationWarning>
-            <Button 
-              variant="ghost" 
-              className="rounded-xl h-auto p-1.5 hover:bg-accent/80 transition-colors" 
-              suppressHydrationWarning
-            >
-              <div className="flex items-center gap-2">
-                {user?.avatar_url ? (
-                  <img 
-                    src={user.avatar_url} 
-                    alt={user.name || 'User'} 
-                    className="w-8 h-8 rounded-lg object-cover ring-2 ring-border/50"
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white text-sm font-medium shadow-sm">
-                    {userInitials}
-                  </div>
-                )}
-                <div className="hidden lg:flex flex-col items-start">
-                  <span className="text-sm font-medium truncate max-w-[100px]">{user?.name || 'User'}</span>
-                  <span className="text-[10px] text-muted-foreground capitalize">{user?.role || 'Agent'}</span>
+            <Button variant="ghost" size="icon" className="rounded-full" suppressHydrationWarning>
+              {user?.avatar_url ? (
+                <img 
+                  src={user.avatar_url} 
+                  alt={user.name || 'User'} 
+                  className="w-8 h-8 rounded-full object-cover border border-border"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-sm font-medium">
+                  {userInitials}
                 </div>
-              </div>
+              )}
               <span className="sr-only">User menu</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60 p-2 rounded-xl">
-            <DropdownMenuLabel className="font-normal">
-              <div className="flex items-center gap-3 p-1">
-                {user?.avatar_url ? (
-                  <img 
-                    src={user.avatar_url} 
-                    alt={user.name || 'User'} 
-                    className="w-10 h-10 rounded-lg object-cover"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white text-sm font-medium">
-                    {userInitials}
-                  </div>
-                )}
-                <div className="flex flex-col space-y-0.5 flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold truncate">{user?.name || 'User'}</p>
-                    {user?.role === 'admin' && (
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-amber-500/15 text-amber-600 dark:text-amber-400 border-0">
-                        <Shield className="w-2.5 h-2.5 mr-0.5" />
-                        Admin
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {user?.email || ''}
-                  </p>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>
+              <div className="flex flex-col space-y-1">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium">{user?.name || 'User'}</p>
+                  {user?.role === 'admin' && (
+                    <Badge variant="secondary" className="text-xs">
+                      <Shield className="w-3 h-3 mr-1" />
+                      Admin
+                    </Badge>
+                  )}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {user?.email || ''}
+                </p>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator className="my-2" />
+            <DropdownMenuSeparator />
             <Link href={'/dashboard/profile' as Route}>
-              <DropdownMenuItem className="cursor-pointer rounded-lg py-2.5 px-3">
-                <User className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span>Profile</span>
+              <DropdownMenuItem className="cursor-pointer">
+                <User className="w-4 h-4 mr-2" />
+                Profile
               </DropdownMenuItem>
             </Link>
             <Link href={'/dashboard/settings' as Route}>
-              <DropdownMenuItem className="cursor-pointer rounded-lg py-2.5 px-3">
-                <Settings className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span>Settings</span>
+              <DropdownMenuItem className="cursor-pointer">
+                <Settings className="w-4 h-4 mr-2" />
+                Settings
               </DropdownMenuItem>
             </Link>
             {user?.role === 'admin' && (
               <>
-                <DropdownMenuSeparator className="my-2" />
+                <DropdownMenuSeparator />
                 <Link href={'/dashboard/settings/users' as Route}>
-                  <DropdownMenuItem className="cursor-pointer rounded-lg py-2.5 px-3">
-                    <Users className="w-4 h-4 mr-3 text-muted-foreground" />
-                    <span>User Management</span>
+                  <DropdownMenuItem className="cursor-pointer">
+                    <Users className="w-4 h-4 mr-2" />
+                    User Management
                   </DropdownMenuItem>
                 </Link>
               </>
             )}
-            <DropdownMenuSeparator className="my-2" />
+            <DropdownMenuSeparator />
             <DropdownMenuItem 
-              className="cursor-pointer rounded-lg py-2.5 px-3 text-destructive focus:text-destructive focus:bg-destructive/10"
+              className="text-destructive focus:text-destructive cursor-pointer"
               onClick={handleLogout}
             >
-              <LogOut className="w-4 h-4 mr-3" />
-              <span>Sign Out</span>
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

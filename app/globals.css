@@ -3,141 +3,665 @@
 /**
  * DeskAI - Global Styles
  * 
- * CSS Variables based on shadcn/ui design system.
- * Supports both light and dark themes.
+ * Professional SaaS Design System
+ * Modern, clean, enterprise-grade styling with dark/light mode support.
+ * 
+ * Features:
+ * - Sophisticated color palette with semantic colors
+ * - Glass morphism effects
+ * - Smooth micro-interactions
+ * - Accessible focus states
+ * - Performance-optimized animations
  */
 
 @theme {
-  /* Light theme colors */
-  --color-background: hsl(0 0% 100%);
-  --color-foreground: hsl(222.2 84% 4.9%);
-  --color-card: hsl(0 0% 100%);
-  --color-card-foreground: hsl(222.2 84% 4.9%);
-  --color-popover: hsl(0 0% 100%);
-  --color-popover-foreground: hsl(222.2 84% 4.9%);
-  --color-primary: hsl(221.2 83.2% 53.3%);
-  --color-primary-foreground: hsl(210 40% 98%);
-  --color-secondary: hsl(210 40% 96.1%);
-  --color-secondary-foreground: hsl(222.2 47.4% 11.2%);
-  --color-muted: hsl(210 40% 96.1%);
-  --color-muted-foreground: hsl(215.4 16.3% 46.9%);
-  --color-accent: hsl(210 40% 96.1%);
-  --color-accent-foreground: hsl(222.2 47.4% 11.2%);
-  --color-destructive: hsl(0 84.2% 60.2%);
-  --color-destructive-foreground: hsl(210 40% 98%);
-  --color-border: hsl(214.3 31.8% 91.4%);
-  --color-input: hsl(214.3 31.8% 91.4%);
-  --color-ring: hsl(221.2 83.2% 53.3%);
-  --radius: 0.5rem;
+  /* ============================================================================
+     LIGHT THEME
+     Modern, clean palette with subtle blue accent
+     ============================================================================ */
   
-  /* Custom Nova Lojistik brand colors */
-  --color-nova-primary: hsl(221.2 83.2% 53.3%);
-  --color-nova-secondary: hsl(262 80% 50%);
-  --color-nova-accent: hsl(173 80% 40%);
+  /* Base Colors */
+  --color-background: hsl(210 20% 98%);
+  --color-foreground: hsl(222 47% 11%);
+  
+  /* Card & Surface Colors */
+  --color-card: hsl(0 0% 100%);
+  --color-card-foreground: hsl(222 47% 11%);
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(222 47% 11%);
+  
+  /* Primary - Professional Blue */
+  --color-primary: hsl(221 83% 53%);
+  --color-primary-foreground: hsl(210 40% 98%);
+  --color-primary-hover: hsl(221 83% 47%);
+  
+  /* Secondary - Subtle Gray */
+  --color-secondary: hsl(210 40% 96%);
+  --color-secondary-foreground: hsl(222 47% 11%);
+  
+  /* Muted & Accent */
+  --color-muted: hsl(210 40% 96%);
+  --color-muted-foreground: hsl(215 16% 47%);
+  --color-accent: hsl(210 40% 96%);
+  --color-accent-foreground: hsl(222 47% 11%);
+  
+  /* Destructive - Modern Red */
+  --color-destructive: hsl(0 84% 60%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+  
+  /* Borders & Inputs */
+  --color-border: hsl(214 32% 91%);
+  --color-input: hsl(214 32% 91%);
+  --color-ring: hsl(221 83% 53%);
+  
+  /* Success, Warning, Info - Status Colors */
+  --color-success: hsl(142 76% 36%);
+  --color-success-foreground: hsl(0 0% 100%);
+  --color-warning: hsl(38 92% 50%);
+  --color-warning-foreground: hsl(0 0% 100%);
+  --color-info: hsl(199 89% 48%);
+  --color-info-foreground: hsl(0 0% 100%);
+  
+  /* Sidebar */
+  --color-sidebar: hsl(0 0% 100%);
+  --color-sidebar-foreground: hsl(222 47% 11%);
+  --color-sidebar-hover: hsl(210 40% 96%);
+  --color-sidebar-active: hsl(221 83% 53%);
+  
+  /* Charts */
+  --color-chart-1: hsl(221 83% 53%);
+  --color-chart-2: hsl(262 80% 55%);
+  --color-chart-3: hsl(142 76% 36%);
+  --color-chart-4: hsl(38 92% 50%);
+  --color-chart-5: hsl(0 84% 60%);
+  
+  /* Border Radius */
+  --radius: 0.5rem;
+  --radius-sm: 0.375rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  
+  /* Shadows - Layered for depth */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* Z-Index Scale */
+  --z-dropdown: 50;
+  --z-sticky: 100;
+  --z-modal: 200;
+  --z-popover: 300;
+  --z-tooltip: 400;
 }
 
-/* Dark mode */
+/* ============================================================================
+   DARK THEME
+   Sophisticated dark palette with reduced eye strain
+   ============================================================================ */
 .dark {
-  --color-background: hsl(222.2 84% 4.9%);
+  /* Base Colors - Rich dark backgrounds */
+  --color-background: hsl(222 47% 6%);
   --color-foreground: hsl(210 40% 98%);
-  --color-card: hsl(222.2 84% 4.9%);
+  
+  /* Card & Surface - Elevated surfaces */
+  --color-card: hsl(222 47% 9%);
   --color-card-foreground: hsl(210 40% 98%);
-  --color-popover: hsl(222.2 84% 4.9%);
+  --color-popover: hsl(222 47% 9%);
   --color-popover-foreground: hsl(210 40% 98%);
-  --color-primary: hsl(217.2 91.2% 59.8%);
-  --color-primary-foreground: hsl(222.2 47.4% 11.2%);
-  --color-secondary: hsl(217.2 32.6% 17.5%);
+  
+  /* Primary - Vibrant Blue */
+  --color-primary: hsl(217 91% 60%);
+  --color-primary-foreground: hsl(222 47% 11%);
+  --color-primary-hover: hsl(217 91% 65%);
+  
+  /* Secondary */
+  --color-secondary: hsl(217 33% 17%);
   --color-secondary-foreground: hsl(210 40% 98%);
-  --color-muted: hsl(217.2 32.6% 17.5%);
-  --color-muted-foreground: hsl(215 20.2% 65.1%);
-  --color-accent: hsl(217.2 32.6% 17.5%);
+  
+  /* Muted & Accent */
+  --color-muted: hsl(217 33% 17%);
+  --color-muted-foreground: hsl(215 20% 65%);
+  --color-accent: hsl(217 33% 17%);
   --color-accent-foreground: hsl(210 40% 98%);
-  --color-destructive: hsl(0 62.8% 30.6%);
-  --color-destructive-foreground: hsl(210 40% 98%);
-  --color-border: hsl(217.2 32.6% 17.5%);
-  --color-input: hsl(217.2 32.6% 17.5%);
-  --color-ring: hsl(224.3 76.3% 48%);
+  
+  /* Destructive */
+  --color-destructive: hsl(0 63% 45%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+  
+  /* Borders & Inputs */
+  --color-border: hsl(217 33% 17%);
+  --color-input: hsl(217 33% 17%);
+  --color-ring: hsl(217 91% 60%);
+  
+  /* Status Colors - Adjusted for dark mode */
+  --color-success: hsl(142 71% 45%);
+  --color-success-foreground: hsl(0 0% 100%);
+  --color-warning: hsl(38 92% 55%);
+  --color-warning-foreground: hsl(0 0% 0%);
+  --color-info: hsl(199 89% 55%);
+  --color-info-foreground: hsl(0 0% 0%);
+  
+  /* Sidebar */
+  --color-sidebar: hsl(222 47% 9%);
+  --color-sidebar-foreground: hsl(210 40% 98%);
+  --color-sidebar-hover: hsl(217 33% 17%);
+  --color-sidebar-active: hsl(217 91% 60%);
+  
+  /* Charts */
+  --color-chart-1: hsl(217 91% 60%);
+  --color-chart-2: hsl(262 80% 60%);
+  --color-chart-3: hsl(142 71% 45%);
+  --color-chart-4: hsl(38 92% 55%);
+  --color-chart-5: hsl(0 63% 50%);
+  
+  /* Shadows - Subtle in dark mode */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.4);
 }
 
-/* Base styles */
+/* ============================================================================
+   BASE STYLES
+   ============================================================================ */
+
 * {
   border-color: var(--color-border);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
   font-feature-settings: "rlig" 1, "calt" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Utility class aliases for Tailwind v4 compatibility */
-.bg-card { background-color: var(--color-card); }
-.text-card-foreground { color: var(--color-card-foreground); }
+/* Selection styling */
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+/* ============================================================================
+   UTILITY CLASSES - Tailwind v4 compatibility
+   ============================================================================ */
+
+/* Background Colors */
 .bg-background { background-color: var(--color-background); }
-.text-foreground { color: var(--color-foreground); }
+.bg-card { background-color: var(--color-card); }
 .bg-primary { background-color: var(--color-primary); }
+.bg-secondary { background-color: var(--color-secondary); }
+.bg-muted { background-color: var(--color-muted); }
+.bg-accent { background-color: var(--color-accent); }
+.bg-destructive { background-color: var(--color-destructive); }
+.bg-popover { background-color: var(--color-popover); }
+.bg-success { background-color: var(--color-success); }
+.bg-warning { background-color: var(--color-warning); }
+.bg-info { background-color: var(--color-info); }
+.bg-sidebar { background-color: var(--color-sidebar); }
+
+/* Text Colors */
+.text-foreground { color: var(--color-foreground); }
+.text-card-foreground { color: var(--color-card-foreground); }
 .text-primary { color: var(--color-primary); }
 .text-primary-foreground { color: var(--color-primary-foreground); }
-.bg-secondary { background-color: var(--color-secondary); }
 .text-secondary-foreground { color: var(--color-secondary-foreground); }
-.bg-muted { background-color: var(--color-muted); }
 .text-muted-foreground { color: var(--color-muted-foreground); }
-.bg-accent { background-color: var(--color-accent); }
 .text-accent-foreground { color: var(--color-accent-foreground); }
-.bg-destructive { background-color: var(--color-destructive); }
 .text-destructive { color: var(--color-destructive); }
 .text-destructive-foreground { color: var(--color-destructive-foreground); }
-.bg-popover { background-color: var(--color-popover); }
 .text-popover-foreground { color: var(--color-popover-foreground); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-info { color: var(--color-info); }
+
+/* Border Colors */
 .border-input { border-color: var(--color-input); }
 .border-border { border-color: var(--color-border); }
+.border-primary { border-color: var(--color-primary); }
+
+/* Ring Colors */
 .ring-ring { --tw-ring-color: var(--color-ring); }
 .focus-visible\:ring-ring:focus-visible { --tw-ring-color: var(--color-ring); }
 
-/* Custom scrollbar styling */
+/* ============================================================================
+   CUSTOM SCROLLBAR
+   Modern, minimal scrollbar design
+   ============================================================================ */
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-muted);
-  border-radius: 4px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-muted-foreground) 30%, transparent);
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-foreground) 20%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--color-muted-foreground) 50%, transparent);
+  background: color-mix(in srgb, var(--color-foreground) 35%, transparent);
+  background-clip: content-box;
 }
 
-/* Animation utilities */
-@keyframes spin-slow {
+/* Firefox scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-foreground) 20%, transparent) transparent;
+}
+
+/* ============================================================================
+   ANIMATIONS
+   Smooth, performant micro-interactions
+   ============================================================================ */
+
+/* Fade In */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Fade In Up */
+@keyframes fade-in-up {
   from {
-    transform: rotate(0deg);
+    opacity: 0;
+    transform: translateY(10px);
   }
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.animate-spin-slow {
-  animation: spin-slow 3s linear infinite;
-}
-
-/* Sentiment emoji animations */
-.sentiment-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
+/* Fade In Down */
+@keyframes fade-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scale In */
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Slide In Right */
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Pulse Glow */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 40%, transparent);
   }
   50% {
-    opacity: 0.7;
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-primary) 0%, transparent);
   }
+}
+
+/* Shimmer - Loading effect */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Slow Spin */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Float */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* Animation Classes */
+.animate-fade-in { animation: fade-in 0.3s ease-out; }
+.animate-fade-in-up { animation: fade-in-up 0.4s ease-out; }
+.animate-fade-in-down { animation: fade-in-down 0.4s ease-out; }
+.animate-scale-in { animation: scale-in 0.2s ease-out; }
+.animate-slide-in-right { animation: slide-in-right 0.3s ease-out; }
+.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+.animate-spin-slow { animation: spin-slow 3s linear infinite; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-muted) 0%,
+    color-mix(in srgb, var(--color-muted) 50%, var(--color-background)) 50%,
+    var(--color-muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Staggered animation delays */
+.animate-delay-75 { animation-delay: 75ms; }
+.animate-delay-100 { animation-delay: 100ms; }
+.animate-delay-150 { animation-delay: 150ms; }
+.animate-delay-200 { animation-delay: 200ms; }
+.animate-delay-300 { animation-delay: 300ms; }
+.animate-delay-500 { animation-delay: 500ms; }
+
+/* ============================================================================
+   GLASS MORPHISM
+   Modern frosted glass effect
+   ============================================================================ */
+
+.glass {
+  background: color-mix(in srgb, var(--color-card) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-subtle {
+  background: color-mix(in srgb, var(--color-card) 60%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.dark .glass {
+  background: color-mix(in srgb, var(--color-card) 70%, transparent);
+}
+
+.dark .glass-subtle {
+  background: color-mix(in srgb, var(--color-card) 50%, transparent);
+}
+
+/* ============================================================================
+   GRADIENT UTILITIES
+   Beautiful gradient backgrounds
+   ============================================================================ */
+
+.gradient-primary {
+  background: linear-gradient(135deg, var(--color-primary), hsl(262 80% 55%));
+}
+
+.gradient-success {
+  background: linear-gradient(135deg, var(--color-success), hsl(173 80% 40%));
+}
+
+.gradient-warning {
+  background: linear-gradient(135deg, var(--color-warning), hsl(25 95% 53%));
+}
+
+.gradient-destructive {
+  background: linear-gradient(135deg, var(--color-destructive), hsl(350 89% 60%));
+}
+
+.gradient-mesh {
+  background: 
+    radial-gradient(at 40% 20%, color-mix(in srgb, var(--color-primary) 15%, transparent) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, color-mix(in srgb, hsl(262 80% 55%) 10%, transparent) 0px, transparent 50%),
+    radial-gradient(at 0% 50%, color-mix(in srgb, var(--color-info) 10%, transparent) 0px, transparent 50%);
+}
+
+/* ============================================================================
+   CARD ENHANCEMENTS
+   Modern card styling with subtle effects
+   ============================================================================ */
+
+.card-hover {
+  transition: all var(--transition-base);
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.card-interactive {
+  transition: all var(--transition-base);
+  cursor: pointer;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-primary);
+}
+
+.card-interactive:active {
+  transform: translateY(0);
+}
+
+/* Gradient Border Effect */
+.card-gradient-border {
+  position: relative;
+  background: var(--color-card);
+  border-radius: var(--radius-lg);
+}
+
+.card-gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  padding: 1px;
+  background: linear-gradient(135deg, var(--color-primary), hsl(262 80% 55%));
+  -webkit-mask: 
+    linear-gradient(#fff 0 0) content-box, 
+    linear-gradient(#fff 0 0);
+  mask: 
+    linear-gradient(#fff 0 0) content-box, 
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+
+.card-gradient-border:hover::before {
+  opacity: 1;
+}
+
+/* ============================================================================
+   BUTTON ENHANCEMENTS
+   Modern button styling
+   ============================================================================ */
+
+.btn-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, white 20%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  transition: transform 0.5s ease;
+}
+
+.btn-glow:hover::after {
+  transform: translateX(100%);
+}
+
+/* ============================================================================
+   INPUT ENHANCEMENTS
+   Modern input styling with focus effects
+   ============================================================================ */
+
+.input-focus-ring {
+  transition: all var(--transition-fast);
+}
+
+.input-focus-ring:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+/* ============================================================================
+   STATUS INDICATORS
+   Visual status badges and indicators
+   ============================================================================ */
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.status-dot-success {
+  background-color: var(--color-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 20%, transparent);
+}
+
+.status-dot-warning {
+  background-color: var(--color-warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 20%, transparent);
+}
+
+.status-dot-destructive {
+  background-color: var(--color-destructive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-destructive) 20%, transparent);
+}
+
+.status-dot-info {
+  background-color: var(--color-info);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-info) 20%, transparent);
+}
+
+/* Pulsing status dot */
+.status-dot-pulse {
+  position: relative;
+}
+
+.status-dot-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* ============================================================================
+   TABLE ENHANCEMENTS
+   Modern table styling
+   ============================================================================ */
+
+.table-row-hover {
+  transition: background-color var(--transition-fast);
+}
+
+.table-row-hover:hover {
+  background-color: var(--color-muted);
+}
+
+/* ============================================================================
+   SKELETON LOADING
+   Elegant loading placeholders
+   ============================================================================ */
+
+.skeleton {
+  background: var(--color-muted);
+  border-radius: var(--radius);
+  animation: shimmer 1.5s ease-in-out infinite;
+  background: linear-gradient(
+    90deg,
+    var(--color-muted) 0%,
+    color-mix(in srgb, var(--color-muted) 50%, var(--color-card)) 50%,
+    var(--color-muted) 100%
+  );
+  background-size: 200% 100%;
+}
+
+/* ============================================================================
+   FOCUS VISIBLE
+   Accessible focus states
+   ============================================================================ */
+
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   PROSE / TYPOGRAPHY
+   Beautiful text styling
+   ============================================================================ */
+
+.prose-sm {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.prose-balance {
+  text-wrap: balance;
+}
+
+/* ============================================================================
+   DARK MODE TRANSITIONS
+   Smooth theme switching
+   ============================================================================ */
+
+html {
+  transition: background-color var(--transition-slow);
+}
+
+body * {
+  transition: background-color var(--transition-fast), 
+              border-color var(--transition-fast),
+              color var(--transition-fast);
+}
+
+/* Exclude animations from transition */
+[class*="animate-"] {
+  transition: none !important;
 }

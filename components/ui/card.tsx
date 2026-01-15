@@ -1,21 +1,38 @@
 /**
  * Card Component
  * 
- * A versatile card component for displaying grouped content.
+ * Modern, versatile card component for displaying grouped content.
+ * Features glass morphism effects, subtle shadows, and smooth hover states.
  * Includes header, title, description, content, and footer sections.
+ * 
+ * @component
  */
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/**
+ * Card wrapper with modern styling
+ * Supports hover effects and gradient borders
+ */
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & {
+    hover?: boolean
+    gradient?: boolean
+  }
+>(({ className, hover = false, gradient = false, ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      "rounded-xl border bg-card text-card-foreground shadow",
+      // Base styles
+      "rounded-xl border bg-card text-card-foreground",
+      // Modern shadow with subtle depth
+      "shadow-sm",
+      // Hover effect - optional
+      hover && "transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5",
+      // Gradient border effect - optional
+      gradient && "card-gradient-border",
       className
     )}
     {...props}
@@ -23,6 +40,9 @@ const Card = React.forwardRef<
 ))
 Card.displayName = "Card"
 
+/**
+ * Card Header - Top section with title and description
+ */
 const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -35,18 +55,27 @@ const CardHeader = React.forwardRef<
 ))
 CardHeader.displayName = "CardHeader"
 
+/**
+ * Card Title - Main heading
+ */
 const CardTitle = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
   <h3
     ref={ref}
-    className={cn("font-semibold leading-none tracking-tight", className)}
+    className={cn(
+      "text-lg font-semibold leading-none tracking-tight",
+      className
+    )}
     {...props}
   />
 ))
 CardTitle.displayName = "CardTitle"
 
+/**
+ * Card Description - Subtext below title
+ */
 const CardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
@@ -59,6 +88,9 @@ const CardDescription = React.forwardRef<
 ))
 CardDescription.displayName = "CardDescription"
 
+/**
+ * Card Content - Main content area
+ */
 const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -67,6 +99,9 @@ const CardContent = React.forwardRef<
 ))
 CardContent.displayName = "CardContent"
 
+/**
+ * Card Footer - Bottom section for actions
+ */
 const CardFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>

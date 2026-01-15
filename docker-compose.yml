@@ -1,0 +1,89 @@
+# ============================================
+# 🐳 DOCKER COMPOSE - PRODUCTION
+# ============================================
+# Desk-AI uygulamasını production'da çalıştırır
+# 
+# Kullanım:
+#   docker-compose up -d          # Başlat (arka planda)
+#   docker-compose down           # Durdur
+#   docker-compose logs -f        # Logları izle
+#   docker-compose ps             # Container durumu
+# ============================================
+
+services:
+  # ============================================
+  # DESK-AI WEB APPLICATION
+  # ============================================
+  desk-ai:
+    # Image adı ve tag
+    image: desk-ai:latest
+    container_name: desk-ai-app
+    
+    # Local Dockerfile'dan build et
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Build argümanları (opsiyonel)
+      args:
+        - NODE_ENV=production
+    
+    # Port mapping: host:container
+    ports:
+      - "3000:3000"
+    
+    # Environment variables
+    # .env.production dosyasından oku veya aşağıda tanımla
+    env_file:
+      - .env.production
+    
+    # Alternatif: Doğrudan environment tanımla
+    # environment:
+    #   - NODE_ENV=production
+    #   - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+    #   - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+    #   - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+    #   - OPENAI_API_KEY=${OPENAI_API_KEY}
+    
+    # Restart policy: Container çökerse otomatik yeniden başlat
+    restart: unless-stopped
+    
+    # Resource limits (opsiyonel - sunucu kapasitesine göre ayarla)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # Health check configuration
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    
+    # Network mode
+    networks:
+      - desk-ai-network
+
+# ============================================
+# NETWORKS
+# ============================================
+networks:
+  desk-ai-network:
+    driver: bridge
+    name: desk-ai-network

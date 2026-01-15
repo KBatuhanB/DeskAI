@@ -1,0 +1,75 @@
+# ============================================
+# 🐳 DOCKER IGNORE
+# Build context'e dahil edilmeyecek dosyalar
+# ============================================
+
+# Dependencies (container içinde kurulacak)
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs (container içinde oluşturulacak)
+.next
+out
+dist
+build
+
+# Development files
+.env.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+
+# IDE & Editor
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+
+# Git
+.git
+.gitignore
+
+# Testing
+coverage
+.nyc_output
+tests
+__tests__
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+vitest.config.ts
+
+# Documentation
+*.md
+!README.md
+docs
+
+# Logs
+logs
+*.log
+
+# Temp files
+tmp
+temp
+.tmp
+.temp
+
+# Sentry (build artifact'ler)
+.sentryclirc
+
+# Docker files (recursive ignore prevention)
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Scripts (development only)
+scripts
+
+# Miscellaneous
+*.tsbuildinfo
+.eslintcache

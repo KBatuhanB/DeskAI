@@ -158,7 +158,74 @@ NEXT_PUBLIC_ENABLE_EVALUATION=false
 
 See [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for details.
 
-## 🔧 Troubleshooting
+## � Docker Deployment
+
+Production ortamında Docker ile deployment için:
+
+### Hızlı Başlangıç
+
+```bash
+# 1. Environment dosyasını oluştur
+cp .env.production.example .env.production
+
+# 2. .env.production dosyasını düzenle (API key'leri ekle)
+
+# 3. Build ve başlat
+docker-compose up -d
+
+# 4. Health check
+curl http://localhost:3000/api/health
+```
+
+### Docker Komutları
+
+```bash
+# Image build
+docker build -t desk-ai:latest .
+
+# Container başlat
+docker-compose up -d
+
+# Logları izle
+docker-compose logs -f
+
+# Container durdur
+docker-compose down
+
+# Tam temizlik
+docker-compose down -v --rmi local
+```
+
+### Makefile ile Kolay Kullanım
+
+```bash
+make build      # Image oluştur
+make up         # Container başlat
+make down       # Container durdur
+make logs       # Logları görüntüle
+make health     # Health check
+make deploy     # Build + Up (tek komut)
+make help       # Tüm komutları listele
+```
+
+### Development Ortamı
+
+```bash
+# Hot reload ile development
+docker-compose -f docker-compose.dev.yml up
+
+# veya Makefile ile
+make dev
+```
+
+### Önemli Notlar
+
+1. **Environment Variables**: `.env.production` dosyası gerekli
+2. **Port**: Default 3000, docker-compose.yml'de değiştirilebilir
+3. **Health Check**: `/api/health` endpoint'i container sağlığını kontrol eder
+4. **Resource Limits**: CPU ve Memory limitleri docker-compose.yml'de ayarlanabilir
+
+## �🔧 Troubleshooting
 
 ### Admin Operations Fail (User Deletion, etc.)
 

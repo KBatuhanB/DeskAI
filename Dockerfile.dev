@@ -1,0 +1,29 @@
+# ============================================
+# 🐳 DEVELOPMENT DOCKERFILE
+# Hot reload destekli development ortamı
+# ============================================
+
+FROM node:20-alpine
+
+# libc6-compat: glibc uyumluluğu
+RUN apk add --no-cache libc6-compat
+
+WORKDIR /app
+
+# Dependencies kurulumu
+COPY package.json package-lock.json* ./
+RUN npm ci --legacy-peer-deps
+
+# Source code (volume mount ile override edilecek)
+COPY . .
+
+# Development port
+EXPOSE 3000
+
+# Environment
+ENV NODE_ENV=development
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV HOSTNAME="0.0.0.0"
+
+# Hot reload ile development server başlat
+CMD ["npm", "run", "dev"]

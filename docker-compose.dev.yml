@@ -1,0 +1,43 @@
+# ============================================
+# 🐳 DOCKER COMPOSE - DEVELOPMENT
+# ============================================
+# Hot reload ile development ortamı
+# 
+# Kullanım:
+#   docker-compose -f docker-compose.dev.yml up
+#   docker-compose -f docker-compose.dev.yml down
+# ============================================
+
+services:
+  desk-ai-dev:
+    image: desk-ai:dev
+    container_name: desk-ai-dev
+    
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    
+    ports:
+      - "3000:3000"
+    
+    # Hot reload için volume mount
+    volumes:
+      - .:/app
+      - /app/node_modules          # node_modules'u container'da tut
+      - /app/.next                  # .next klasörünü container'da tut
+    
+    env_file:
+      - .env.local
+    
+    environment:
+      - NODE_ENV=development
+      - WATCHPACK_POLLING=true     # File watching için (Windows/WSL)
+    
+    restart: unless-stopped
+    
+    networks:
+      - desk-ai-network
+
+networks:
+  desk-ai-network:
+    driver: bridge

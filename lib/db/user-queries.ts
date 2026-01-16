@@ -314,7 +314,7 @@ export async function deleteUser(id: string): Promise<boolean> {
       .from('user_stats')
       .delete()
       .eq('user_id', id)
-      .select('*', { count: 'exact', head: true });
+      .select('*');
     
     if (statsError) {
       console.warn('[deleteUser] ⚠️ Stats deletion error (might not exist):', statsError);
@@ -331,7 +331,7 @@ export async function deleteUser(id: string): Promise<boolean> {
       .from('users')
       .delete()
       .eq('id', id)
-      .select('*', { count: 'exact' });
+      .select('*');
 
     if (userError) {
       console.error('[deleteUser] ❌ FATAL: User deletion failed!');

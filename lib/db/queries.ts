@@ -542,14 +542,6 @@ export async function getDetailedAnalytics(): Promise<DetailedAnalytics> {
       ? Number(((aiSuccessful / aiSuggested.length) * 100).toFixed(1))
       : 0;
 
-    // Ortalama AI confidence (confidence > 0 olanlardan)
-    const ticketsWithConfidence = tickets.filter(t => 
-      t.ai_confidence && t.ai_confidence > 0
-    );
-    const avgConfidence = ticketsWithConfidence.length > 0
-      ? Number((ticketsWithConfidence.reduce((sum, t) => sum + (t.ai_confidence || 0), 0) / ticketsWithConfidence.length).toFixed(2))
-      : 0;
-
     // ========================================================================
     // Saatlik Dağılım (24 saat)
     // ========================================================================
@@ -646,7 +638,7 @@ export async function getDetailedAnalytics(): Promise<DetailedAnalytics> {
       
       ai_suggestions_used: aiSuggestionsUsed,
       ai_accuracy_rate: aiAccuracyRate,
-      ai_avg_confidence: avgConfidence,
+      ai_avg_confidence: 0, // Deprecated: ai_confidence field removed from schema
       
       hourly_distribution: hourlyDistribution,
       weekly_distribution: weeklyDistribution,

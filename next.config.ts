@@ -94,7 +94,7 @@ const nextConfig: NextConfig = {
    * Docker için optimize edilmiş build çıktısı
    * Sadece production için gerekli dosyaları içerir (~100MB vs ~1GB)
    */
-  output: 'standalone',
+  // output: 'standalone',
 
   /**
    * Experimental features

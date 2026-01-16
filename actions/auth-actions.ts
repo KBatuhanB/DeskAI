@@ -359,6 +359,26 @@ export async function updatePasswordAction(
     // Oturum kontrolü
     const currentUser = await requireAuth();
     
+    // Korumalı demo hesaplar - şifreleri değiştirilemez
+    const PROTECTED_DEMO_EMAILS = [
+      'batuhankelami@gmail.com',
+      'admin@novalojistik.com'
+    ];
+    
+    // Hedef kullanıcının bilgilerini al
+    const targetUser = await getUserById(userId);
+    if (!targetUser) {
+      return { success: false, error: 'Kullanıcı bulunamadı' };
+    }
+    
+    // Demo hesap kontrolü
+    if (PROTECTED_DEMO_EMAILS.includes(targetUser.email.toLowerCase())) {
+      return { 
+        success: false, 
+        error: 'Bu demo hesabın şifresi güvenlik nedeniyle değiştirilemez' 
+      };
+    }
+    
     // Yetki kontrolü: Kullanıcı sadece kendi şifresini değiştirebilir, admin herkesinki
     if (currentUser.id !== userId && currentUser.role !== 'admin') {
       return { success: false, error: AUTH_ERROR_MESSAGES[AUTH_ERRORS.FORBIDDEN] };

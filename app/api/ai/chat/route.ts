@@ -30,7 +30,7 @@ import { getOrderByOrderId } from '@/lib/db/queries';
 import { extractOrderIds } from '@/lib/ai/entity-extractor';
 import { applyBrandMasking } from '@/lib/ai/vector/brand-masking';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 // Maximum messages allowed in history

@@ -102,13 +102,6 @@ export default function LoginPage() {
 
         {/* Content */}
         <div className="relative z-10 flex flex-col justify-between p-12 text-white">
-          {/* Top - Back to Landing */}
-          <div>
-            <Link href="/" className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm font-medium">Back to Home</span>
-            </Link>
-          </div>
 
           {/* Center - Main Content */}
           <div className="space-y-8">
@@ -147,23 +140,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Bottom - Stats */}
-          <div className="flex items-center gap-8">
-            <div>
-              <div className="text-3xl font-bold">500+</div>
-              <div className="text-sm text-white/70">Companies</div>
-            </div>
-            <div className="w-px h-10 bg-white/20" />
-            <div>
-              <div className="text-3xl font-bold">99.9%</div>
-              <div className="text-sm text-white/70">Uptime</div>
-            </div>
-            <div className="w-px h-10 bg-white/20" />
-            <div>
-              <div className="text-3xl font-bold">24/7</div>
-              <div className="text-sm text-white/70">Support</div>
-            </div>
-          </div>
+
         </div>
       </div>
 

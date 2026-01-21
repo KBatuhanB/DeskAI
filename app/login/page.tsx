@@ -101,10 +101,10 @@ export default function LoginPage() {
         />
 
         {/* Content */}
-        <div className="relative z-10 flex flex-col justify-between p-12 text-white">
+        <div className="relative z-10 flex flex-col justify-center items-center h-full p-12 text-white">
 
           {/* Center - Main Content */}
-          <div className="space-y-8">
+          <div className="space-y-8 max-w-lg">
             {/* Logo */}
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm">

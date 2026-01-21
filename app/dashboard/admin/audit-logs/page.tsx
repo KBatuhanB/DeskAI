@@ -30,7 +30,9 @@ export default function AuditLogsPage() {
     <div className="container mx-auto py-6 space-y-6">
       {/* Sayfa Başlığı */}
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Audit Logs</h1>
+        <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+          Audit Logs
+        </h1>
         <p className="text-muted-foreground">
           Sistem genelindeki tüm aktiviteleri görüntüleyin ve analiz edin.
         </p>

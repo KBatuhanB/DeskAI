@@ -406,14 +406,12 @@ export async function updatePasswordAction(
     }
 
     // Audit: Şifre değişikliği
-    const targetUser = await getUserById(userId);
-    if (targetUser) {
-      await logPasswordChanged(
-        userId,
-        targetUser.email,
-        currentUser.id !== userId // Admin tarafından mı değiştirildi?
-      );
-    }
+    // targetUser zaten yukarıda tanımlandı, tekrar tanımlamaya gerek yok
+    await logPasswordChanged(
+      userId,
+      targetUser.email,
+      currentUser.id !== userId // Admin tarafından mı değiştirildi?
+    );
 
     console.log('[updatePasswordAction] ✅ Şifre başarıyla güncellendi. User ID:', userId);
     return { success: true };

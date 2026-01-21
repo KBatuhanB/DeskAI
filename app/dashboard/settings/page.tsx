@@ -36,6 +36,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Globe,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -216,12 +217,19 @@ function ProfileTab() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Personal Information</CardTitle>
-          <CardDescription>
-            Update your profile and manage your preferences.
-          </CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+              <User className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle>Personal Information</CardTitle>
+              <CardDescription>
+                Update your profile and manage your preferences.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Avatar */}
@@ -230,10 +238,10 @@ function ProfileTab() {
               <img 
                 src={avatarUrl} 
                 alt="Profile" 
-                className="w-20 h-20 rounded-full object-cover border-2 border-border"
+                className="w-20 h-20 rounded-full object-cover ring-4 ring-primary/20 shadow-lg"
               />
             ) : (
-              <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-2xl font-bold text-primary-foreground">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-2xl font-bold text-primary-foreground shadow-lg ring-4 ring-primary/20">
                 {formData.name.split(' ').map(n => n[0]).join('')}
               </div>
             )}
@@ -242,6 +250,7 @@ function ProfileTab() {
                 type="button" 
                 variant="outline" 
                 size="sm"
+                className="backdrop-blur-sm hover:bg-primary/10 transition-all"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload className="w-4 h-4 mr-2" />
@@ -260,7 +269,7 @@ function ProfileTab() {
             </div>
           </div>
 
-          <Separator />
+          <Separator gradient />
 
           {/* Form Fields */}
           <div className="grid gap-4 md:grid-cols-2">
@@ -271,6 +280,7 @@ function ProfileTab() {
                 value={formData.name}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Enter your name"
+                className="bg-background/50"
               />
             </div>
             <div className="space-y-2">
@@ -281,6 +291,7 @@ function ProfileTab() {
                 value={formData.email}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
                 placeholder="Your email address"
+                className="bg-background/50"
               />
             </div>
             <div className="space-y-2">
@@ -290,6 +301,7 @@ function ProfileTab() {
                 value={formData.phone}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
                 placeholder="Your phone number"
+                className="bg-background/50"
               />
             </div>
             <div className="space-y-2">
@@ -299,18 +311,26 @@ function ProfileTab() {
                 value={formData.department}
                 onChange={e => setFormData({ ...formData, department: e.target.value })}
                 placeholder="Your department"
+                className="bg-background/50"
               />
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Regional Settings</CardTitle>
-          <CardDescription>
-            Set your language and timezone preferences.
-          </CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+              <Globe className="w-5 h-5 text-blue-500" />
+            </div>
+            <div>
+              <CardTitle>Regional Settings</CardTitle>
+              <CardDescription>
+                Set your language and timezone preferences.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
@@ -320,7 +340,7 @@ function ProfileTab() {
                 value={formData.language}
                 onValueChange={value => setFormData({ ...formData, language: value })}
               >
-                <SelectTrigger id="language">
+                <SelectTrigger id="language" className="bg-background/50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -338,7 +358,7 @@ function ProfileTab() {
                 value={formData.timezone}
                 onValueChange={value => setFormData({ ...formData, timezone: value })}
               >
-                <SelectTrigger id="timezone">
+                <SelectTrigger id="timezone" className="bg-background/50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -356,7 +376,7 @@ function ProfileTab() {
 
       {/* Save Button */}
       <div className="flex items-center gap-2">
-        <Button type="submit" disabled={isSaving}>
+        <Button type="submit" disabled={isSaving} className="bg-gradient-to-r from-primary to-purple-500 hover:opacity-90 transition-opacity">
           {isSaving ? (
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
           ) : saveSuccess ? (
@@ -402,10 +422,12 @@ function NotificationsTab() {
   return (
     <div className="space-y-6">
       {/* Email Notifications */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-muted-foreground" />
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+              <Mail className="w-5 h-5 text-blue-500" />
+            </div>
             <div>
               <CardTitle>Email Notifications</CardTitle>
               <CardDescription>Receive notifications via email.</CardDescription>
@@ -425,7 +447,7 @@ function NotificationsTab() {
           </div>
           {settings.email.enabled && (
             <>
-              <Separator />
+              <Separator gradient />
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-sm">Urgent tickets</p>
@@ -462,10 +484,12 @@ function NotificationsTab() {
       </Card>
 
       {/* Push Notifications */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-muted-foreground" />
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20">
+              <Smartphone className="w-5 h-5 text-orange-500" />
+            </div>
             <div>
               <CardTitle>Push Notifications</CardTitle>
               <CardDescription>Receive notifications on your mobile device.</CardDescription>
@@ -485,7 +509,7 @@ function NotificationsTab() {
           </div>
           {settings.push.enabled && (
             <>
-              <Separator />
+              <Separator gradient />
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-sm">Urgent tickets</p>
@@ -508,10 +532,12 @@ function NotificationsTab() {
       </Card>
 
       {/* Desktop Notifications */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <Volume2 className="w-5 h-5 text-muted-foreground" />
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20">
+              <Volume2 className="w-5 h-5 text-green-500" />
+            </div>
             <div>
               <CardTitle>Desktop Notifications</CardTitle>
               <CardDescription>Browser notifications and sounds.</CardDescription>
@@ -531,7 +557,7 @@ function NotificationsTab() {
           </div>
           {settings.desktop.enabled && (
             <>
-              <Separator />
+              <Separator gradient />
               <div className="flex items-center justify-between">
                 <p className="text-sm">Notification sound</p>
                 <Switch
@@ -545,10 +571,12 @@ function NotificationsTab() {
       </Card>
 
       {/* Quiet Hours */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-muted-foreground" />
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20">
+              <Clock className="w-5 h-5 text-purple-500" />
+            </div>
             <div>
               <CardTitle>Quiet Hours</CardTitle>
               <CardDescription>Mute notifications during specific hours.</CardDescription>
@@ -568,7 +596,7 @@ function NotificationsTab() {
           </div>
           {settings.quietHours.enabled && (
             <>
-              <Separator />
+              <Separator gradient />
               <div className="flex items-center gap-4">
                 <div className="flex-1 space-y-2">
                   <Label>Start</Label>
@@ -576,6 +604,7 @@ function NotificationsTab() {
                     type="time"
                     value={settings.quietHours.startTime}
                     onChange={e => handleToggle('quietHours', 'startTime', e.target.value as unknown as boolean)}
+                    className="bg-background/50"
                   />
                 </div>
                 <div className="flex-1 space-y-2">
@@ -584,6 +613,7 @@ function NotificationsTab() {
                     type="time"
                     value={settings.quietHours.endTime}
                     onChange={e => handleToggle('quietHours', 'endTime', e.target.value as unknown as boolean)}
+                    className="bg-background/50"
                   />
                 </div>
               </div>
@@ -595,11 +625,11 @@ function NotificationsTab() {
       {/* Status Messages */}
       {(error || saveSuccess) && (
         <div className={cn(
-          'flex items-center gap-2 p-3 rounded-lg',
-          error ? 'bg-destructive/10 text-destructive' : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+          'flex items-center gap-2 p-4 rounded-xl backdrop-blur-sm',
+          error ? 'bg-destructive/10 text-destructive border border-destructive/20' : 'bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20'
         )}>
           {error ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
-          <span className="text-sm">{error || 'Settings saved'}</span>
+          <span className="text-sm font-medium">{error || 'Settings saved'}</span>
         </div>
       )}
     </div>
@@ -633,10 +663,17 @@ function AppearanceTab() {
   return (
     <div className="space-y-6">
       {/* Theme */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Theme</CardTitle>
-          <CardDescription>Choose your interface theme.</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+              <Palette className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle>Theme</CardTitle>
+              <CardDescription>Choose your interface theme.</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-3 gap-4">
@@ -649,13 +686,18 @@ function AppearanceTab() {
                   type="button"
                   onClick={() => handleThemeChange(option.value)}
                   className={cn(
-                    'flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all',
+                    'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all duration-300',
                     isSelected
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
+                      ? 'border-primary bg-gradient-to-br from-primary/10 to-purple-500/10 shadow-lg shadow-primary/10'
+                      : 'border-border hover:border-primary/50 hover:bg-muted/30'
                   )}
                 >
-                  <Icon className={cn('w-6 h-6', isSelected ? 'text-primary' : 'text-muted-foreground')} />
+                  <div className={cn(
+                    'p-2 rounded-lg transition-all',
+                    isSelected ? 'bg-primary/20' : 'bg-muted'
+                  )}>
+                    <Icon className={cn('w-6 h-6', isSelected ? 'text-primary' : 'text-muted-foreground')} />
+                  </div>
                   <span className={cn('text-sm font-medium', isSelected ? 'text-primary' : '')}>
                     {option.label}
                   </span>
@@ -667,17 +709,24 @@ function AppearanceTab() {
       </Card>
 
       {/* Font Size */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Font Size</CardTitle>
-          <CardDescription>Adjust interface font size.</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+              <Monitor className="w-5 h-5 text-blue-500" />
+            </div>
+            <div>
+              <CardTitle>Font Size</CardTitle>
+              <CardDescription>Adjust interface font size.</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Select
             value={appearance.fontSize}
             onValueChange={value => handleSettingChange('fontSize', value)}
           >
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-48 bg-background/50">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -692,10 +741,17 @@ function AppearanceTab() {
       </Card>
 
       {/* Additional Options */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Other Settings</CardTitle>
-          <CardDescription>Additional appearance preferences.</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20">
+              <Palette className="w-5 h-5 text-green-500" />
+            </div>
+            <div>
+              <CardTitle>Other Settings</CardTitle>
+              <CardDescription>Additional appearance preferences.</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
@@ -708,7 +764,7 @@ function AppearanceTab() {
               onCheckedChange={value => handleSettingChange('compactMode', value)}
             />
           </div>
-          <Separator />
+          <Separator gradient />
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">Reduce Animations</p>
@@ -719,7 +775,7 @@ function AppearanceTab() {
               onCheckedChange={value => handleSettingChange('reducedMotion', value)}
             />
           </div>
-          <Separator />
+          <Separator gradient />
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">High Contrast</p>
@@ -735,9 +791,9 @@ function AppearanceTab() {
 
       {/* Status */}
       {saveSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+        <div className="flex items-center gap-2 p-4 rounded-xl bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20 backdrop-blur-sm">
           <Check className="w-4 h-4" />
-          <span className="text-sm">Appearance settings saved</span>
+          <span className="text-sm font-medium">Appearance settings saved</span>
         </div>
       )}
     </div>
@@ -828,14 +884,24 @@ function SecurityTab() {
   return (
     <div className="space-y-6">
       {/* Password */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Password</CardTitle>
-          <CardDescription>Change your account password.</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+              <Shield className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle>Password</CardTitle>
+              <CardDescription>Change your account password.</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {!showChangePassword ? (
-            <Button onClick={() => setShowChangePassword(true)}>
+            <Button 
+              onClick={() => setShowChangePassword(true)}
+              className="bg-gradient-to-r from-primary to-purple-500 hover:opacity-90 transition-opacity"
+            >
               Change Password
             </Button>
           ) : (
@@ -848,7 +914,7 @@ function SecurityTab() {
                     type={showPasswords.current ? 'text' : 'password'}
                     value={passwords.current}
                     onChange={e => setPasswords({ ...passwords, current: e.target.value })}
-                    className="pr-10"
+                    className="pr-10 bg-background/50"
                   />
                   <button
                     type="button"
@@ -867,7 +933,7 @@ function SecurityTab() {
                     type={showPasswords.new ? 'text' : 'password'}
                     value={passwords.new}
                     onChange={e => setPasswords({ ...passwords, new: e.target.value })}
-                    className="pr-10"
+                    className="pr-10 bg-background/50"
                   />
                   <button
                     type="button"
@@ -886,7 +952,7 @@ function SecurityTab() {
                     type={showPasswords.confirm ? 'text' : 'password'}
                     value={passwords.confirm}
                     onChange={e => setPasswords({ ...passwords, confirm: e.target.value })}
-                    className="pr-10"
+                    className="pr-10 bg-background/50"
                   />
                   <button
                     type="button"
@@ -901,6 +967,7 @@ function SecurityTab() {
                 <Button 
                   onClick={handlePasswordUpdate}
                   disabled={isUpdating || !passwords.current || !passwords.new || !passwords.confirm}
+                  className="bg-gradient-to-r from-primary to-purple-500 hover:opacity-90 transition-opacity"
                 >
                   {isUpdating ? (
                     <>
@@ -929,18 +996,25 @@ function SecurityTab() {
       </Card>
 
       {/* Two-Factor Authentication */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Two-Factor Authentication (2FA)</CardTitle>
-          <CardDescription>
-            Add an extra layer of security to your account.
-          </CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20">
+              <Shield className="w-5 h-5 text-amber-500" />
+            </div>
+            <div>
+              <CardTitle>Two-Factor Authentication (2FA)</CardTitle>
+              <CardDescription>
+                Add an extra layer of security to your account.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-900/30">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2 rounded-lg bg-amber-500/20">
+                <AlertTriangle className="w-5 h-5 text-amber-500" />
               </div>
               <div>
                 <p className="font-medium">2FA Not Active</p>
@@ -949,19 +1023,26 @@ function SecurityTab() {
                 </p>
               </div>
             </div>
-            <Button variant="outline">Enable</Button>
+            <Button variant="outline" className="hover:bg-amber-500/10 hover:border-amber-500/30">Enable</Button>
           </div>
         </CardContent>
       </Card>
 
       {/* Active Sessions */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Active Sessions</CardTitle>
-          <CardDescription>Manage devices connected to your account.</CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+              <Monitor className="w-5 h-5 text-blue-500" />
+            </div>
+            <div>
+              <CardTitle>Active Sessions</CardTitle>
+              <CardDescription>Manage devices connected to your account.</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+          <div className="flex items-center justify-between p-4 rounded-xl bg-green-500/5 border border-green-500/20">
             <div>
               <p className="font-medium">This Device</p>
               <p className="text-sm text-muted-foreground">
@@ -969,7 +1050,7 @@ function SecurityTab() {
               </p>
               <p className="text-xs text-muted-foreground">Last activity: Just now</p>
             </div>
-            <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full dark:bg-green-900/30 dark:text-green-400">
+            <span className="px-3 py-1 text-xs font-medium bg-green-500/20 text-green-600 dark:text-green-400 rounded-full">
               Active
             </span>
           </div>
@@ -980,15 +1061,22 @@ function SecurityTab() {
       </Card>
 
       {/* Danger Zone */}
-      <Card className="border-destructive/50">
+      <Card className="bg-gradient-to-br from-destructive/5 to-red-500/5 border-destructive/30 backdrop-blur-sm">
         <CardHeader>
-          <CardTitle className="text-destructive">Danger Zone</CardTitle>
-          <CardDescription>
-            These actions are irreversible. Be careful.
-          </CardDescription>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-destructive/20">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+            </div>
+            <div>
+              <CardTitle className="text-destructive">Danger Zone</CardTitle>
+              <CardDescription>
+                These actions are irreversible. Be careful.
+              </CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <Button variant="destructive">Delete Account</Button>
+          <Button variant="destructive" className="shadow-lg shadow-destructive/20">Delete Account</Button>
         </CardContent>
       </Card>
     </div>
@@ -1006,7 +1094,9 @@ export default function SettingsPage() {
     <div className="container mx-auto max-w-5xl">
       {/* Page Header */}
       <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Settings
+          </h1>
           <p className="text-muted-foreground mt-1">
             Manage your account and application preferences.
           </p>
@@ -1018,7 +1108,7 @@ export default function SettingsPage() {
       {/* Settings Tabs */}
       <Tabs value={activeTab} onValueChange={v => setActiveTab(v as TabValue)} className="space-y-6">
         <div className="flex items-center justify-between">
-          <TabsList>
+          <TabsList className="bg-muted/50 backdrop-blur-sm">
             {TABS.map(tab => {
               const Icon = tab.icon;
               return (
@@ -1063,16 +1153,19 @@ function AdminSection() {
 
   return (
     <div className="mb-8">
-      <h2 className="text-lg font-semibold mb-4">Admin Panel</h2>
+      <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+        <Shield className="w-5 h-5 text-primary" />
+        Admin Panel
+      </h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* User Management Card */}
         <Link href="/dashboard/settings/users">
-          <Card className="hover:bg-accent/50 transition-colors cursor-pointer group">
+          <Card className="bg-gradient-to-br from-card to-primary/5 border-primary/20 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <Users className="w-5 h-5" />
+                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+                    <Users className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <CardTitle className="text-base">User Management</CardTitle>
@@ -1081,13 +1174,13 @@ function AdminSection() {
                     </CardDescription>
                   </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
               </div>
             </CardHeader>
           </Card>
         </Link>
       </div>
-      <Separator className="mt-8" />
+      <Separator gradient className="mt-8" />
     </div>
   );
 }

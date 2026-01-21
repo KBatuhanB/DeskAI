@@ -98,13 +98,21 @@ export default function TicketsPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tickets</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Tickets
+          </h1>
+          <p className="text-muted-foreground mt-1">
             Manage and respond to customer support tickets
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={refetch} disabled={loading}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={refetch} 
+            disabled={loading}
+            className="bg-background/50 backdrop-blur-sm hover:bg-background/80 transition-all"
+          >
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
@@ -113,9 +121,9 @@ export default function TicketsPage() {
 
       {/* Error State */}
       {error && (
-        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive">
+        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-destructive backdrop-blur-sm animate-in fade-in slide-in-from-top-2 duration-300">
           <p className="font-medium">Failed to load tickets</p>
-          <p className="text-sm mt-1">{error}</p>
+          <p className="text-sm mt-1 opacity-80">{error}</p>
         </div>
       )}
 

@@ -188,8 +188,8 @@ function TestCaseCard({
   
   return (
     <Card className={cn(
-      'transition-all duration-200',
-      isSelected && 'ring-2 ring-primary',
+      'transition-all duration-300 bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg',
+      isSelected && 'ring-2 ring-primary shadow-lg shadow-primary/10',
       result && 'border-l-4',
       result && result.overall_score >= 0.8 && 'border-l-green-500',
       result && result.overall_score >= 0.6 && result.overall_score < 0.8 && 'border-l-blue-500',
@@ -1122,26 +1122,33 @@ export default function EvaluationPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold">RAGAS Evaluation</h1>
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+              <TestTube className="w-6 h-6 text-primary" />
+            </div>
+            <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">RAGAS Evaluation</span>
+          </h1>
           <p className="text-muted-foreground">
             Evaluate AI response quality using predefined test cases
           </p>
           
           {/* Security Warning Banner */}
           {!EVALUATION_ENABLED && (
-            <div className="flex items-start gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-500 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl backdrop-blur-sm">
+              <div className="p-2 rounded-lg bg-amber-500/20">
+                <AlertTriangle className="w-5 h-5 text-amber-500" />
+              </div>
               <div className="flex-1 space-y-1">
-                <p className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+                <p className="text-sm font-medium text-amber-700 dark:text-amber-200">
                   Evaluation Features Disabled for Security
                 </p>
-                <p className="text-xs text-yellow-700 dark:text-yellow-300">
+                <p className="text-xs text-amber-600 dark:text-amber-300">
                   RAGAS evaluation consumes significant API tokens (~5 OpenAI requests per test case). 
                   To prevent unauthorized usage and unexpected costs in public deployments, 
                   evaluation and test case creation features are currently disabled.
                 </p>
-                <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-1">
-                  <span className="font-mono bg-yellow-100 dark:bg-yellow-900/40 px-1.5 py-0.5 rounded">
+                <p className="text-xs text-amber-500 dark:text-amber-400 mt-1">
+                  <span className="font-mono bg-amber-500/20 px-1.5 py-0.5 rounded">
                     Contact administrator to enable these features
                   </span>
                 </p>
@@ -1150,7 +1157,7 @@ export default function EvaluationPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => { loadTestCases(); loadPreviousResults(); }} disabled={isLoading}>
+          <Button variant="outline" onClick={() => { loadTestCases(); loadPreviousResults(); }} disabled={isLoading} className="backdrop-blur-sm">
 
             <RefreshCw className={cn('w-4 h-4 mr-2', isLoading && 'animate-spin')} />
             Refresh
@@ -1161,6 +1168,7 @@ export default function EvaluationPage() {
                 <Button 
                   onClick={() => { setEditingCase(null); setDialogOpen(true); }}
                   disabled={!EVALUATION_ENABLED}
+                  className="bg-gradient-to-r from-primary to-purple-500 hover:opacity-90 transition-opacity"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   New Test Case
@@ -1181,10 +1189,12 @@ export default function EvaluationPage() {
       
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
+        <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <FileText className="w-4 h-4" />
+              <div className="p-1.5 rounded-lg bg-primary/10">
+                <FileText className="w-4 h-4 text-primary" />
+              </div>
               Total Test Cases
             </CardTitle>
           </CardHeader>
@@ -1193,10 +1203,12 @@ export default function EvaluationPage() {
           </CardContent>
         </Card>
         
-        <Card>
+        <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Lock className="w-4 h-4" />
+              <div className="p-1.5 rounded-lg bg-blue-500/10">
+                <Lock className="w-4 h-4 text-blue-500" />
+              </div>
               Preset Cases
             </CardTitle>
           </CardHeader>
@@ -1205,10 +1217,12 @@ export default function EvaluationPage() {
           </CardContent>
         </Card>
         
-        <Card>
+        <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <User className="w-4 h-4" />
+              <div className="p-1.5 rounded-lg bg-purple-500/10">
+                <User className="w-4 h-4 text-purple-500" />
+              </div>
               Custom Cases
             </CardTitle>
           </CardHeader>
@@ -1217,10 +1231,12 @@ export default function EvaluationPage() {
           </CardContent>
         </Card>
         
-        <Card>
+        <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg transition-all duration-300">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <CheckCircle className="w-4 h-4" />
+              <div className="p-1.5 rounded-lg bg-green-500/10">
+                <CheckCircle className="w-4 h-4 text-green-500" />
+              </div>
               Selected
             </CardTitle>
           </CardHeader>
@@ -1240,7 +1256,7 @@ export default function EvaluationPage() {
       )}
       
       {/* Filters & Actions */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
           <CardTitle className="text-lg">Test Cases</CardTitle>
           <CardDescription>
@@ -1257,13 +1273,13 @@ export default function EvaluationPage() {
                   placeholder="Search test cases..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  className="pl-9 bg-background/50"
                 />
               </div>
             </div>
             
             <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v as TestCaseCategory | 'all')}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[180px] bg-background/50">
                 <Filter className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
@@ -1276,7 +1292,7 @@ export default function EvaluationPage() {
             </Select>
             
             <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as 'all' | 'preset' | 'custom')}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger className="w-[150px] bg-background/50">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
               <SelectContent>
@@ -1288,11 +1304,11 @@ export default function EvaluationPage() {
           </div>
           
           {/* Action Bar */}
-          <div className="flex items-center justify-between py-2 border-t border-b">
+          <div className="flex items-center justify-between py-3 px-4 border border-border/50 rounded-xl bg-muted/30">
             <div className="flex items-center gap-4">
               <div
                 onClick={handleSelectAll}
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium cursor-pointer hover:bg-accent rounded-md transition-colors"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium cursor-pointer hover:bg-accent rounded-lg transition-colors"
               >
                 <Checkbox
                   checked={selectedIds.size === filteredTestCases.length && filteredTestCases.length > 0}
@@ -1301,12 +1317,12 @@ export default function EvaluationPage() {
                   {selectedIds.size === filteredTestCases.length ? 'Deselect All' : 'Select All'}
                 </span>
               </div>
-              <span className="text-sm text-muted-foreground">
+              <Badge variant="secondary" className="bg-muted">
                 {filteredTestCases.length} test cases
-              </span>
+              </Badge>
               
               {/* Force Re-evaluate Checkbox - seçiliyse mevcut sonuçları sıfırla ve yeniden test et */}
-              <div className="flex items-center gap-2 ml-4 pl-4 border-l">
+              <div className="flex items-center gap-2 ml-4 pl-4 border-l border-border/50">
                 <Checkbox
                   id="force-reevaluate"
                   checked={forceReEvaluate}
@@ -1322,7 +1338,7 @@ export default function EvaluationPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger>
-                      <AlertTriangle className="w-3.5 h-3.5 text-yellow-500" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs">
                       <p>When enabled, selected test cases will be re-evaluated from scratch, overwriting existing results.</p>
@@ -1339,6 +1355,7 @@ export default function EvaluationPage() {
                     onClick={handleRunEvaluation}
                     disabled={!EVALUATION_ENABLED || isRunning || selectedIds.size === 0}
                     size="lg"
+                    className="bg-gradient-to-r from-primary to-purple-500 hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
                   >
                     {isRunning ? (
                       <>
@@ -1368,12 +1385,14 @@ export default function EvaluationPage() {
           {/* Test Cases List */}
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : filteredTestCases.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>No test cases found</p>
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
+                <FileText className="w-8 h-8 opacity-50" />
+              </div>
+              <p className="font-medium">No test cases found</p>
               {(searchQuery || categoryFilter !== 'all' || typeFilter !== 'all') && (
                 <p className="text-sm mt-1">Try adjusting your filters</p>
               )}

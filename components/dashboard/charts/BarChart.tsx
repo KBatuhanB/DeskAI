@@ -5,6 +5,11 @@
  * status breakdown and priority distribution.
  * 
  * @component
+ * Features:
+ * - Modern glass morphism card styling
+ * - Gradient bars with glow effects
+ * - Custom styled tooltip
+ * - Hover animations
  */
 
 'use client';
@@ -23,6 +28,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CategoryDataPoint, CHART_COLORS } from '@/types/dashboard';
+import { BarChart3, Sparkles } from 'lucide-react';
 
 // ============================================================================
 // TYPES
@@ -83,9 +89,9 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   const data = payload[0];
 
   return (
-    <div className="bg-background border border-border rounded-lg shadow-lg p-3 min-w-[100px]">
-      <p className="text-sm font-medium mb-1">{label}</p>
-      <p className="text-lg font-semibold">
+    <div className="bg-background/95 backdrop-blur-sm border border-border/50 rounded-xl shadow-xl p-3 min-w-[120px]">
+      <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+      <p className="text-xl font-bold bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">
         {data.value.toLocaleString('tr-TR')}
       </p>
     </div>
@@ -114,8 +120,9 @@ function CustomBarLabel({ x, y, width, height, value }: CustomLabelProps) {
       fill="white"
       textAnchor="middle"
       dominantBaseline="central"
-      fontSize={12}
+      fontSize={11}
       fontWeight="bold"
+      style={{ textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}
     >
       {value.toLocaleString('tr-TR')}
     </text>
@@ -150,13 +157,14 @@ export function BarChart({
   // Loading state
   if (isLoading) {
     return (
-      <Card>
+      <Card className="relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
         <CardHeader>
           <Skeleton className="h-5 w-32" />
           {description && <Skeleton className="h-4 w-48 mt-1" />}
         </CardHeader>
         <CardContent>
-          <Skeleton className="w-full" style={{ height }} />
+          <Skeleton className="w-full rounded-xl" style={{ height }} />
         </CardContent>
       </Card>
     );
@@ -165,19 +173,21 @@ export function BarChart({
   // Empty state
   if (!data || data.length === 0) {
     return (
-      <Card>
+      <Card className="relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
         <CardHeader>
-          <CardTitle className="text-base font-medium">{title}</CardTitle>
+          <CardTitle className="text-base font-semibold">{title}</CardTitle>
           {description && (
             <p className="text-sm text-muted-foreground">{description}</p>
           )}
         </CardHeader>
         <CardContent>
           <div 
-            className="flex items-center justify-center text-muted-foreground"
+            className="flex flex-col items-center justify-center text-muted-foreground rounded-xl bg-muted/30"
             style={{ height }}
           >
-            No data available
+            <Sparkles className="w-10 h-10 mb-2 text-muted-foreground/30" />
+            <span className="text-sm">No data available</span>
           </div>
         </CardContent>
       </Card>
@@ -185,12 +195,22 @@ export function BarChart({
   }
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:shadow-lg hover:shadow-primary/5 transition-all duration-300">
+      {/* Top gradient accent */}
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+      
       <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium">{title}</CardTitle>
-        {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        )}
+        <div className="flex items-center gap-2">
+          <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-purple-500/10">
+            <BarChart3 className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <CardTitle className="text-base font-semibold">{title}</CardTitle>
+            {description && (
+              <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+            )}
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={height}>
@@ -242,16 +262,19 @@ export function BarChart({
                 />
               </>
             )}
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.3 }} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--primary))', opacity: 0.1 }} />
             <Bar
               dataKey="value"
-              radius={[4, 4, 0, 0]}
+              radius={[6, 6, 0, 0]}
               label={showLabels ? <CustomBarLabel x={0} y={0} width={0} height={0} value={0} /> : false}
+              animationBegin={0}
+              animationDuration={600}
             >
               {processedData.map((entry, index) => (
                 <Cell 
                   key={`cell-${index}`} 
                   fill={entry.color}
+                  className="transition-opacity hover:opacity-80"
                 />
               ))}
             </Bar>

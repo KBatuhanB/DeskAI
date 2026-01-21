@@ -1,9 +1,15 @@
 /**
  * NotificationPopover Component
  * 
- * Simple notification popover that shows new mail notifications.
+ * Modern notification popover with glass morphism styling.
+ * Shows new mail notifications with animations.
  * 
  * @module components/layout/NotificationPopover
+ * Features:
+ * - Animated bell icon with pulse
+ * - Glass morphism popover
+ * - Smooth hover transitions
+ * - Connection status indicator
  */
 
 'use client';
@@ -15,6 +21,9 @@ import {
   Mail,
   Loader2,
   Trash2,
+  Sparkles,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,9 +48,9 @@ function formatRelativeTime(dateString: string): string {
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
   if (diffMinutes < 1) return 'Just now';
-  if (diffMinutes < 60) return `${diffMinutes} min ago`;
-  if (diffHours < 24) return `${diffHours} hours ago`;
-  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
   
   return date.toLocaleDateString('en-US', {
     day: 'numeric',
@@ -68,15 +77,20 @@ function NotificationItem({ notification, onMarkAsRead }: NotificationItemProps)
   return (
     <div
       className={cn(
-        'flex gap-3 p-3 rounded-lg transition-colors cursor-pointer',
+        'group flex gap-3 p-3 rounded-xl transition-all duration-200 cursor-pointer border border-transparent',
         !notification.isRead
-          ? 'bg-blue-50/50 dark:bg-blue-900/10 hover:bg-blue-50 dark:hover:bg-blue-900/20'
-          : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
+          ? 'bg-gradient-to-r from-primary/5 to-purple-500/5 hover:from-primary/10 hover:to-purple-500/10 hover:border-primary/20'
+          : 'hover:bg-accent/50'
       )}
       onClick={handleClick}
     >
-      {/* Icon */}
-      <div className="p-2 rounded-lg shrink-0 text-blue-500 bg-blue-100 dark:bg-blue-900/30">
+      {/* Icon with gradient background */}
+      <div className={cn(
+        'p-2.5 rounded-xl shrink-0 transition-all duration-200',
+        !notification.isRead 
+          ? 'bg-gradient-to-br from-primary/20 to-purple-500/20 text-primary group-hover:scale-105' 
+          : 'bg-muted text-muted-foreground'
+      )}>
         <Mail className="w-4 h-4" />
       </div>
 
@@ -84,23 +98,23 @@ function NotificationItem({ notification, onMarkAsRead }: NotificationItemProps)
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <p className={cn(
-            'text-sm truncate',
-            !notification.isRead ? 'font-semibold' : 'font-medium'
+            'text-sm truncate transition-colors',
+            !notification.isRead ? 'font-semibold text-foreground' : 'font-medium text-foreground/80'
           )}>
-            New Mail - {notification.customerName}
+            {notification.customerName}
           </p>
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
+          <span className="text-[10px] text-muted-foreground whitespace-nowrap px-1.5 py-0.5 rounded-full bg-muted/50">
             {formatRelativeTime(notification.createdAt)}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+        <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
           {notification.message}
         </p>
       </div>
 
-      {/* Unread Indicator */}
+      {/* Unread Indicator with glow */}
       {!notification.isRead && (
-        <div className="w-2 h-2 rounded-full bg-blue-500 shrink-0 mt-2" />
+        <div className="w-2.5 h-2.5 rounded-full bg-primary shrink-0 mt-2 shadow-lg shadow-primary/50 animate-pulse" />
       )}
     </div>
   );
@@ -125,11 +139,12 @@ export function NotificationPopover() {
 
   // Connection status text and color
   const connectionStatusConfig = {
-    realtime: { color: 'bg-green-500', text: 'Realtime active' },
-    polling: { color: 'bg-yellow-500', text: 'Polling active (10s)' },
-    disconnected: { color: 'bg-red-500', text: 'Disconnected' },
+    realtime: { color: 'bg-green-500', text: 'Realtime', icon: Wifi },
+    polling: { color: 'bg-yellow-500', text: 'Polling', icon: Wifi },
+    disconnected: { color: 'bg-red-500', text: 'Offline', icon: WifiOff },
   };
   const statusConfig = connectionStatusConfig[connectionMode];
+  const StatusIcon = statusConfig.icon;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -137,79 +152,96 @@ export function NotificationPopover() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative"
+          className={cn(
+            "relative rounded-xl text-muted-foreground hover:text-foreground transition-all",
+            unreadCount > 0 && "text-foreground"
+          )}
           aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         >
-          <Bell className="w-5 h-5" />
+          <Bell className={cn("w-5 h-5 transition-transform", unreadCount > 0 && "animate-pulse")} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center text-xs font-bold text-white bg-red-500 rounded-full">
+            <span className="absolute -top-1 -right-1 min-w-5 h-5 flex items-center justify-center text-[10px] font-bold text-white bg-gradient-to-r from-red-500 to-pink-500 rounded-full px-1.5 shadow-lg shadow-red-500/30 animate-bounce"
+              style={{ animationDuration: '2s' }}
+            >
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-96 p-0" align="end" sideOffset={8}>
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold">Mail Notifications</h3>
-            {/* Connection Status Indicator */}
-            <div 
-              className={cn(
-                "w-2 h-2 rounded-full",
-                statusConfig.color
+      <PopoverContent className="w-[400px] p-0 border-border/50 bg-background/95 backdrop-blur-xl shadow-2xl" align="end" sideOffset={8}>
+        {/* Header with gradient accent */}
+        <div className="relative px-4 py-3 border-b border-border/50">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-purple-500/10">
+                <Bell className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">Notifications</h3>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <div className={cn("w-1.5 h-1.5 rounded-full", statusConfig.color)} />
+                  <span className="text-[10px] text-muted-foreground">{statusConfig.text}</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              {unreadCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={markAllAsRead}
+                  className="h-8 px-2 text-xs rounded-lg hover:bg-primary/10 hover:text-primary"
+                >
+                  <CheckCheck className="w-4 h-4 mr-1" />
+                  Mark all read
+                </Button>
               )}
-              title={statusConfig.text}
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            {unreadCount > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={markAllAsRead}
-                className="h-8 px-2 text-xs"
-              >
-                <CheckCheck className="w-4 h-4 mr-1" />
-                Mark All Read
-              </Button>
-            )}
-            {notifications.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearAll}
-                className="h-8 px-2 text-xs text-red-500 hover:text-red-600"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            )}
+              {notifications.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearAll}
+                  className="h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-500/10 rounded-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Notification List */}
-        <div className="max-h-96 overflow-y-auto">
+        <div className="max-h-[400px] overflow-y-auto scrollbar-thin">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            <div className="flex flex-col items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-primary/50 mb-2" />
+              <p className="text-sm text-muted-foreground">Loading...</p>
             </div>
           ) : notifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Mail className="w-12 h-12 text-muted-foreground/30 mb-2" />
-              <p className="text-sm text-muted-foreground">No new mail</p>
-              <p className="text-xs text-muted-foreground">
-                New emails will appear here
+            <div className="flex flex-col items-center justify-center py-12 text-center px-4">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-purple-500/10 mb-4">
+                <Sparkles className="w-8 h-8 text-primary/60" />
+              </div>
+              <p className="text-sm font-medium text-foreground">All caught up!</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                New notifications will appear here
               </p>
             </div>
           ) : (
-            <div className="divide-y">
-              {notifications.map((notification) => (
-                <NotificationItem
+            <div className="p-2 space-y-1">
+              {notifications.map((notification, index) => (
+                <div
                   key={notification.id}
-                  notification={notification}
-                  onMarkAsRead={markAsRead}
-                />
+                  style={{ animationDelay: `${index * 50}ms` }}
+                  className="animate-fade-in"
+                >
+                  <NotificationItem
+                    notification={notification}
+                    onMarkAsRead={markAsRead}
+                  />
+                </div>
               ))}
             </div>
           )}

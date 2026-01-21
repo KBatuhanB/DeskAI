@@ -13,6 +13,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { AuditLogTable } from '@/components/audit/audit-log-table';
 import { AuditLogFilters } from '@/components/audit/audit-log-filters';
 import { useAuditLogsQuery } from '@/lib/hooks/use-audit-logs-query';
@@ -57,7 +58,9 @@ export default function AuditLogsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Audit Logs</h1>
+          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Audit Logs
+          </h1>
           <p className="text-muted-foreground mt-1">
             Monitor system activities and review security events
           </p>
@@ -65,15 +68,15 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Info Alert */}
-      <Alert>
-        <ShieldAlert className="h-4 w-4" />
+      <Alert className="bg-gradient-to-r from-primary/5 to-purple-500/5 border-primary/20">
+        <ShieldAlert className="h-4 w-4 text-primary" />
         <AlertDescription>
           Audit logs are retained for 90 days. Automatic alerts are enabled for critical security events.
         </AlertDescription>
       </Alert>
 
       {/* Filters */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
           <CardTitle>Filters</CardTitle>
           <CardDescription>
@@ -93,14 +96,14 @@ export default function AuditLogsPage() {
       </Card>
 
       {/* Audit Logs Table */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="flex items-center gap-2">
             Activity History
             {total > 0 && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({total.toLocaleString()} records)
-              </span>
+              <Badge variant="secondary" className="ml-2 font-normal">
+                {total.toLocaleString()} records
+              </Badge>
             )}
           </CardTitle>
         </CardHeader>

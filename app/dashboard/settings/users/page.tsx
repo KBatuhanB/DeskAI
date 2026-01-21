@@ -410,9 +410,11 @@ export default function UsersManagementPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Users className="w-6 h-6" />
-            User Management
+          <h1 className="text-2xl font-bold flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+              <Users className="w-6 h-6 text-primary" />
+            </div>
+            <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">User Management</span>
           </h1>
           <p className="text-muted-foreground mt-1">
             Manage system users
@@ -422,7 +424,7 @@ export default function UsersManagementPage() {
       </div>
 
       {/* Filters */}
-      <Card className="mb-6">
+      <Card className="mb-6 bg-card/50 backdrop-blur-sm border-border/50">
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
@@ -431,14 +433,14 @@ export default function UsersManagementPage() {
                 placeholder="Search name, email, or department..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-10 bg-background/50"
               />
             </div>
             <Select
               value={roleFilter}
               onValueChange={(value: 'all' | UserRole) => setRoleFilter(value)}
             >
-              <SelectTrigger className="w-full sm:w-40">
+              <SelectTrigger className="w-full sm:w-40 bg-background/50">
                 <SelectValue placeholder="Filter by role" />
               </SelectTrigger>
               <SelectContent>
@@ -452,28 +454,38 @@ export default function UsersManagementPage() {
       </Card>
 
       {/* Users Table */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle>Users</CardTitle>
-          <CardDescription>
-            Total {filteredUsers.length} users
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Users</CardTitle>
+              <CardDescription>
+                Total {filteredUsers.length} users
+              </CardDescription>
+            </div>
+            <Badge variant="secondary" className="bg-primary/10 text-primary">
+              {filteredUsers.length} users
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : filteredUsers.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>No users found</p>
+            <div className="text-center py-12 text-muted-foreground">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
+                <Users className="w-8 h-8 opacity-50" />
+              </div>
+              <p className="font-medium">No users found</p>
+              <p className="text-sm mt-1">Try adjusting your search or filters</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="hover:bg-transparent">
                     <TableHead>User</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Role</TableHead>
@@ -484,17 +496,17 @@ export default function UsersManagementPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredUsers.map((user) => (
-                    <TableRow key={user.id}>
+                    <TableRow key={user.id} className="hover:bg-muted/30">
                       <TableCell>
                         <div className="flex items-center gap-3">
                           {user.avatar_url ? (
                             <img 
                               src={user.avatar_url} 
                               alt={user.name} 
-                              className="w-10 h-10 rounded-full object-cover border border-border"
+                              className="w-10 h-10 rounded-full object-cover ring-2 ring-border"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-medium text-sm">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-primary-foreground font-medium text-sm shadow-lg">
                               {user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                             </div>
                           )}
@@ -506,7 +518,10 @@ export default function UsersManagementPage() {
                       </TableCell>
                       <TableCell>{user.department}</TableCell>
                       <TableCell>
-                        <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
+                        <Badge 
+                          variant={user.role === 'admin' ? 'default' : 'secondary'}
+                          className={user.role === 'admin' ? 'bg-gradient-to-r from-primary to-purple-500' : ''}
+                        >
                           {user.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
                           {user.role === 'admin' ? 'Admin' : 'Agent'}
                         </Badge>

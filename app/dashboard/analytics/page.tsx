@@ -235,23 +235,27 @@ export default function AnalyticsPage() {
   }, [analyticsData])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <BarChart3 className="h-6 w-6 text-primary" />
-            Analytics
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+            <div className="p-2.5 bg-gradient-to-br from-primary/20 to-purple-500/20 rounded-xl">
+              <BarChart3 className="h-6 w-6 text-primary" />
+            </div>
+            <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+              Analytics
+            </span>
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground mt-1">
             Detailed performance metrics and trend analysis for your support operations.
           </p>
         </div>
         
         {/* Time Range Selector */}
         <Select value={timeRange} onValueChange={(v: TimeRange) => setTimeRange(v)}>
-          <SelectTrigger className="w-[180px]">
-            <Calendar className="h-4 w-4 mr-2" />
+          <SelectTrigger className="w-[180px] bg-background/50 backdrop-blur-sm">
+            <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
             <SelectValue placeholder="Select period" />
           </SelectTrigger>
           <SelectContent>
@@ -267,7 +271,7 @@ export default function AnalyticsPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {isLoading ? (
           Array(4).fill(0).map((_, i) => (
-            <Card key={i}>
+            <Card key={i} className="bg-card/50 backdrop-blur-sm border-border/50">
               <CardHeader className="pb-2">
                 <Skeleton className="h-4 w-24" />
               </CardHeader>
@@ -285,30 +289,29 @@ export default function AnalyticsPage() {
                               (metric.trend === 'down' && metric.change < 0)
             
             return (
-              <Card key={metric.label}>
+              <Card key={metric.label} className="group bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300">
                 <CardHeader className="pb-2 flex flex-row items-center justify-between">
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {metric.label}
                   </CardTitle>
-                  <Icon className={cn("h-4 w-4", metric.color)} />
+                  <div className={cn(
+                    "p-2 rounded-lg transition-colors",
+                    `bg-${metric.color.replace('text-', '')}/10 group-hover:bg-${metric.color.replace('text-', '')}/20`
+                  )}>
+                    <Icon className={cn("h-4 w-4", metric.color)} />
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">{metric.value}</div>
-                  <div className="flex items-center gap-1 mt-1">
-                    <TrendIcon 
-                      className={cn(
-                        "h-3 w-3",
-                        isPositive ? "text-green-600" : "text-red-600"
-                      )} 
-                    />
-                    <span 
-                      className={cn(
-                        "text-xs font-medium",
-                        isPositive ? "text-green-600" : "text-red-600"
-                      )}
-                    >
+                  <div className="flex items-center gap-1.5 mt-2">
+                    <div className={cn(
+                      "flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-xs font-medium",
+                      isPositive ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" 
+                                 : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                    )}>
+                      <TrendIcon className="h-3 w-3" />
                       {Math.abs(metric.change)}%
-                    </span>
+                    </div>
                     <span className="text-xs text-muted-foreground">
                       {metric.changeLabel}
                     </span>
@@ -375,10 +378,12 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Hourly Activity */}
-      <Card>
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
           <CardTitle className="text-base font-medium flex items-center gap-2">
-            <Activity className="h-4 w-4" />
+            <div className="p-1.5 bg-teal-100 dark:bg-teal-900/30 rounded-lg">
+              <Activity className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            </div>
             Hourly Activity
           </CardTitle>
           <CardDescription>
@@ -387,7 +392,7 @@ export default function AnalyticsPage() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <Skeleton className="h-[200px] w-full" />
+            <Skeleton className="h-[200px] w-full rounded-xl" />
           ) : (
             <div className="h-[200px]">
               <BarChart
@@ -403,65 +408,69 @@ export default function AnalyticsPage() {
 
       {/* Summary Stats */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="w-full">
+        <Card className="w-full bg-gradient-to-br from-blue-500/5 to-indigo-500/5 border-blue-200/50 dark:border-blue-800/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Users className="h-4 w-4 text-blue-600" />
+              <div className="p-1.5 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                <Users className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              </div>
               Customer Insights
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Total Customers</span>
-              <span className="font-medium">{analyticsData?.total_customers || 0}</span>
+              <span className="font-semibold">{analyticsData?.total_customers || 0}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Repeat Customers</span>
-              <span className="font-medium">
+              <span className="font-semibold">
                 {analyticsData?.repeat_customers || 0}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">New This Month</span>
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
                 +{analyticsData?.new_customers_this_month || 0}
               </Badge>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="w-full">
+        <Card className="w-full bg-gradient-to-br from-green-500/5 to-emerald-500/5 border-green-200/50 dark:border-green-800/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Target className="h-4 w-4 text-green-600" />
+              <div className="p-1.5 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                <Target className="h-4 w-4 text-green-600 dark:text-green-400" />
+              </div>
               Performance Goals
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="space-y-1">
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Response Time Goal</span>
-                <span className={`font-medium ${(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'text-green-600' : 'text-yellow-600'}`}>
+                <span className={`font-medium ${(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'text-green-600' : 'text-amber-600'}`}>
                   {(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'On Track' : 'Almost There'}
                 </span>
               </div>
-              <div className="h-2 bg-muted rounded-full overflow-hidden">
+              <div className="h-2.5 bg-muted/50 rounded-full overflow-hidden">
                 <div 
-                  className={`h-full rounded-full ${(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'bg-green-600' : 'bg-yellow-600'}`}
+                  className={`h-full rounded-full transition-all duration-500 ${(analyticsData?.response_time_goal_progress || 0) >= 80 ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 'bg-gradient-to-r from-amber-500 to-orange-500'}`}
                   style={{ width: `${analyticsData?.response_time_goal_progress || 0}%` }}
                 />
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Resolution Goal</span>
-                <span className={`font-medium ${(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'text-green-600' : 'text-yellow-600'}`}>
+                <span className={`font-medium ${(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'text-green-600' : 'text-amber-600'}`}>
                   {(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'On Track' : 'Almost There'}
                 </span>
               </div>
-              <div className="h-2 bg-muted rounded-full overflow-hidden">
+              <div className="h-2.5 bg-muted/50 rounded-full overflow-hidden">
                 <div 
-                  className={`h-full rounded-full ${(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'bg-green-600' : 'bg-yellow-600'}`}
+                  className={`h-full rounded-full transition-all duration-500 ${(analyticsData?.resolution_goal_progress || 0) >= 80 ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 'bg-gradient-to-r from-amber-500 to-orange-500'}`}
                   style={{ width: `${analyticsData?.resolution_goal_progress || 0}%` }}
                 />
               </div>
@@ -469,27 +478,29 @@ export default function AnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card className="w-full">
+        <Card className="w-full bg-gradient-to-br from-purple-500/5 to-violet-500/5 border-purple-200/50 dark:border-purple-800/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-purple-600" />
+              <div className="p-1.5 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                <MessageSquare className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+              </div>
               AI Performance
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">AI Suggestions Used</span>
-              <span className="font-medium">{analyticsData?.ai_suggestions_used || 0}</span>
+              <span className="font-semibold">{analyticsData?.ai_suggestions_used || 0}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Accuracy Rate</span>
-              <Badge variant="secondary" className="bg-purple-100 text-purple-700">
+              <Badge className="bg-gradient-to-r from-purple-500 to-violet-500 text-white border-0">
                 {analyticsData?.ai_accuracy_rate || 0}%
               </Badge>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Avg. Confidence</span>
-              <span className="font-medium">{analyticsData?.ai_avg_confidence || 0}</span>
+              <span className="font-semibold">{analyticsData?.ai_avg_confidence || 0}</span>
             </div>
           </CardContent>
         </Card>

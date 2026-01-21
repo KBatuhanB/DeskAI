@@ -126,14 +126,23 @@ interface MetricCardProps {
 
 function MetricCard({ label, value, unit, icon: Icon, iconColor }: MetricCardProps) {
   return (
-    <Card>
+    <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300">
       <CardContent className="pt-6">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">{label}</p>
-          <Icon className={cn("w-4 h-4", iconColor || "text-muted-foreground")} />
+          <div className={cn(
+            "p-2 rounded-lg",
+            iconColor?.includes('green') ? "bg-green-100 dark:bg-green-900/30" :
+            iconColor?.includes('blue') ? "bg-blue-100 dark:bg-blue-900/30" :
+            iconColor?.includes('purple') ? "bg-purple-100 dark:bg-purple-900/30" :
+            iconColor?.includes('orange') ? "bg-orange-100 dark:bg-orange-900/30" :
+            "bg-muted"
+          )}>
+            <Icon className={cn("w-4 h-4", iconColor || "text-muted-foreground")} />
+          </div>
         </div>
-        <div className="flex items-baseline gap-2 mt-2">
-          <p className="text-2xl font-bold">
+        <div className="flex items-baseline gap-2 mt-3">
+          <p className="text-3xl font-bold">
             {value}
             {unit && <span className="text-sm font-normal text-muted-foreground ml-1">{unit}</span>}
           </p>
@@ -147,7 +156,7 @@ function ActivityListItem({ activity }: { activity: UserActivity }) {
   const { Icon, color } = getActivityConfig(activity.type);
 
   return (
-    <div className="flex items-start gap-3 py-3">
+    <div className="flex items-start gap-3 py-3 hover:bg-muted/30 -mx-2 px-2 rounded-lg transition-colors">
       <div className={cn('p-2 rounded-lg', color)}>
         <Icon className="w-4 h-4" />
       </div>
@@ -172,7 +181,12 @@ function LoadingState() {
   return (
     <div className="container mx-auto py-6 px-4 max-w-6xl">
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        <div className="flex flex-col items-center gap-3">
+          <div className="relative">
+            <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+          </div>
+          <p className="text-sm text-muted-foreground">Loading profile...</p>
+        </div>
       </div>
     </div>
   );
@@ -181,9 +195,11 @@ function LoadingState() {
 function ErrorState({ message }: { message: string }) {
   return (
     <div className="container mx-auto py-6 px-4 max-w-6xl">
-      <Card className="max-w-md mx-auto">
+      <Card className="max-w-md mx-auto bg-destructive/5 border-destructive/20">
         <CardContent className="pt-6 text-center">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+          <div className="p-3 bg-destructive/10 rounded-full w-fit mx-auto mb-4">
+            <AlertCircle className="w-8 h-8 text-destructive" />
+          </div>
           <h2 className="text-lg font-semibold mb-2">Error</h2>
           <p className="text-muted-foreground">{message}</p>
         </CardContent>
@@ -255,57 +271,69 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="container mx-auto py-6 px-4 max-w-6xl">
+    <div className="container mx-auto py-6 px-4 max-w-6xl space-y-8">
       {/* Profile Header */}
-      <Card className="mb-8">
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row items-start gap-4">
+      <Card className="bg-gradient-to-br from-card to-card/50 border-border/50 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-purple-500/5" />
+        <CardContent className="pt-6 relative">
+          <div className="flex flex-col sm:flex-row items-start gap-6">
             {/* Avatar */}
             {userWithStats.avatar_url ? (
               <img 
                 src={userWithStats.avatar_url} 
                 alt={userWithStats.name} 
-                className="w-24 h-24 rounded-full object-cover border-2 border-border shrink-0"
+                className="w-24 h-24 rounded-2xl object-cover border-2 border-border/50 shadow-lg shrink-0"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-primary flex items-center justify-center text-3xl font-bold text-primary-foreground shrink-0">
+              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-3xl font-bold text-white shadow-lg shrink-0">
                 {userWithStats.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
               </div>
             )}
 
             {/* Info */}
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 space-y-4">
               <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl font-bold">{userWithStats.name}</h1>
-                  <Badge variant={userWithStats.role === 'admin' ? 'default' : 'secondary'}>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">{userWithStats.name}</h1>
+                  <Badge 
+                    variant={userWithStats.role === 'admin' ? 'default' : 'secondary'}
+                    className={userWithStats.role === 'admin' ? 'bg-gradient-to-r from-primary to-purple-600 text-white border-0' : ''}
+                  >
                     {userWithStats.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
                     {userWithStats.role === 'admin' ? 'Admin' : 'Agent'}
                   </Badge>
                 </div>
-                <p className="text-muted-foreground">{userWithStats.department}</p>
+                <p className="text-muted-foreground mt-1">{userWithStats.department}</p>
               </div>
 
               <div className="flex flex-wrap gap-4 text-sm">
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Mail className="w-4 h-4" />
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <div className="p-1.5 bg-muted rounded-lg">
+                    <Mail className="w-3.5 h-3.5" />
+                  </div>
                   {userWithStats.email}
                 </div>
                 {userWithStats.phone && (
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Phone className="w-4 h-4" />
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <div className="p-1.5 bg-muted rounded-lg">
+                      <Phone className="w-3.5 h-3.5" />
+                    </div>
                     {userWithStats.phone}
                   </div>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-4 text-sm">
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Calendar className="w-4 h-4" />
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <div className="p-1.5 bg-muted rounded-lg">
+                    <Calendar className="w-3.5 h-3.5" />
+                  </div>
                   Joined: {formatDate(userWithStats.created_at)}
                 </div>
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Clock className="w-4 h-4" />
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <div className="p-1.5 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                    <Clock className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
+                  </div>
                   Last active: {formatRelativeTime(userWithStats.last_active)}
                 </div>
               </div>
@@ -314,12 +342,12 @@ export default function ProfilePage() {
             {/* Actions */}
             <div className="flex gap-2">
               <Link href={'/dashboard/settings' as Route}>
-                <Button variant="outline" size="icon">
+                <Button variant="outline" size="icon" className="bg-background/50 backdrop-blur-sm">
                   <Settings className="w-4 h-4" />
                 </Button>
               </Link>
               <Link href={'/dashboard/settings' as Route}>
-                <Button>
+                <Button className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90">
                   <Edit2 className="w-4 h-4 mr-2" />
                   Edit
                 </Button>
@@ -330,8 +358,11 @@ export default function ProfilePage() {
       </Card>
 
       {/* Performance Metrics - Gerçek verilerden hesaplanır */}
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold mb-4">Performance Metrics</h2>
+      <div>
+        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-primary" />
+          Performance Metrics
+        </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <MetricCard 
             label="Tickets Closed" 

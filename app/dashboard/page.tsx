@@ -124,12 +124,14 @@ export default function DashboardPage() {
   } : undefined
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page Header with Export */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Dashboard
+          </h1>
+          <p className="text-muted-foreground mt-1">
             Welcome back! Here&apos;s an overview of your support tickets.
           </p>
         </div>
@@ -152,9 +154,9 @@ export default function DashboardPage() {
 
       {/* Error State */}
       {statsError && (
-        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive">
+        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-destructive backdrop-blur-sm">
           <p className="font-medium">Failed to load dashboard data</p>
-          <p className="text-sm mt-1">{statsError}</p>
+          <p className="text-sm mt-1 opacity-80">{statsError}</p>
         </div>
       )}
 
@@ -165,8 +167,7 @@ export default function DashboardPage() {
           value={stats?.total_tickets || 0}
           description="All time"
           icon={Inbox}
-          iconColor="text-blue-600"
-          iconBgColor="bg-blue-100"
+          gradient="blue"
           isLoading={statsLoading}
         />
         <StatsCard
@@ -175,26 +176,26 @@ export default function DashboardPage() {
           description="Awaiting response"
           trend="neutral"
           icon={Clock}
-          iconColor="text-yellow-600"
-          iconBgColor="bg-yellow-100"
+          gradient="orange"
           isLoading={statsLoading}
         />
         <StatsCard
           title="Urgent"
           value={stats?.urgent_tickets || 0}
           description="Needs attention"
+          trend="down"
           icon={AlertTriangle}
-          iconColor="text-red-600"
-          iconBgColor="bg-red-100"
+          gradient="red"
           isLoading={statsLoading}
         />
         <StatsCard
           title="AI Resolved"
           value={stats?.ai_resolved || 0}
           description="Using AI suggestions"
+          trend="up"
+          trendValue="+24%"
           icon={Zap}
-          iconColor="text-purple-600"
-          iconBgColor="bg-purple-100"
+          gradient="purple"
           isLoading={statsLoading}
         />
         <StatsCard
@@ -204,21 +205,22 @@ export default function DashboardPage() {
           trend="up"
           trendValue="+12%"
           icon={CheckCircle2}
-          iconColor="text-green-600"
-          iconBgColor="bg-green-100"
+          gradient="green"
           isLoading={statsLoading}
         />
       </div>
 
       {/* Urgent Tickets Alert */}
       {stats && stats.urgent_tickets > 0 && (
-        <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg dark:bg-red-950 dark:border-red-800">
-          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0" />
-          <div>
-            <p className="font-medium text-red-700 dark:text-red-400">
+        <div className="flex items-center gap-4 p-4 bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-200/50 rounded-xl dark:border-red-800/50 backdrop-blur-sm animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="p-2.5 bg-red-100 dark:bg-red-900/50 rounded-lg">
+            <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+          </div>
+          <div className="flex-1">
+            <p className="font-semibold text-red-700 dark:text-red-400">
               {stats.urgent_tickets} urgent ticket{stats.urgent_tickets > 1 ? "s" : ""} require attention
             </p>
-            <p className="text-sm text-red-600 dark:text-red-500 mt-0.5">
+            <p className="text-sm text-red-600/80 dark:text-red-500/80 mt-0.5">
               Angry customers need immediate response
             </p>
           </div>
@@ -293,8 +295,9 @@ export default function DashboardPage() {
 
       {/* Filtered Results Info */}
       {hasActiveFilters && (
-        <div className="text-sm text-muted-foreground text-center">
-          Showing {filteredTickets.length} of {allTickets.length} tickets with current filters
+        <div className="text-sm text-muted-foreground text-center py-3 px-4 bg-muted/30 rounded-xl border border-border/50 backdrop-blur-sm">
+          Showing <span className="font-semibold text-foreground">{filteredTickets.length}</span> of{" "}
+          <span className="font-semibold text-foreground">{allTickets.length}</span> tickets with current filters
         </div>
       )}
     </div>

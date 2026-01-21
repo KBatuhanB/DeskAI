@@ -157,22 +157,22 @@ export function FilterBar({
     <div className={cn('space-y-4', className)}>
       {/* Main filter row */}
       <div className="flex flex-col sm:flex-row gap-3">
-        {/* Search input */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        {/* Search input with modern styling */}
+        <div className="relative flex-1 max-w-md group">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground transition-colors group-focus-within:text-primary" />
           <Input
             type="search"
             placeholder="Search tickets..."
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            className="pl-9 pr-9"
+            className="pl-9 pr-9 bg-background/50 border-border/50 focus:border-primary/50 focus:bg-background transition-all"
           />
           {searchValue && (
             <button
               onClick={() => setSearchValue('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded-full hover:bg-muted"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -180,29 +180,29 @@ export function FilterBar({
         {/* Date range selector */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="min-w-[180px] justify-between">
+            <Button variant="outline" className="min-w-[180px] justify-between bg-background/50 border-border/50 hover:bg-accent/50 hover:border-primary/30 transition-all">
               <span className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                {formatDateRange(filters.dateRange)}
+                <Calendar className="h-4 w-4 text-primary/70" />
+                <span className="text-sm">{formatDateRange(filters.dateRange)}</span>
               </span>
               <ChevronDown className="h-4 w-4 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-48 p-2" align="start">
+          <PopoverContent className="w-52 p-2 bg-background/95 backdrop-blur-xl border-border/50" align="start">
             <div className="space-y-1">
               {DATE_PRESETS.map((preset) => (
                 <button
                   key={preset.value}
                   onClick={() => onDatePreset(preset.value)}
-                  className="w-full text-left px-3 py-2 text-sm rounded-md hover:bg-muted transition-colors"
+                  className="w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-primary/10 hover:text-primary transition-colors"
                 >
                   {preset.label}
                 </button>
               ))}
-              <hr className="my-2" />
+              <hr className="my-2 border-border/50" />
               <button
                 onClick={() => onFilterChange('dateRange', { from: null, to: null })}
-                className="w-full text-left px-3 py-2 text-sm text-muted-foreground rounded-md hover:bg-muted transition-colors"
+                className="w-full text-left px-3 py-2 text-sm text-muted-foreground rounded-lg hover:bg-muted transition-colors"
               >
                 Clear dates
               </button>
@@ -210,7 +210,7 @@ export function FilterBar({
           </PopoverContent>
         </Popover>
 
-        {/* Filter dropdowns */}
+        {/* Filter dropdowns with enhanced styling */}
         <div className="flex gap-2">
           {/* Status filter */}
           <Select
@@ -219,10 +219,10 @@ export function FilterBar({
               onFilterChange('status', value as TicketStatus | 'all')
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[140px] bg-background/50 border-border/50 hover:border-primary/30 transition-all">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-background/95 backdrop-blur-xl border-border/50">
               {STATUS_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -238,10 +238,10 @@ export function FilterBar({
               onFilterChange('sentiment', value as SentimentType | 'all')
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[140px] bg-background/50 border-border/50 hover:border-primary/30 transition-all">
               <SelectValue placeholder="Sentiment" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-background/95 backdrop-blur-xl border-border/50">
               {SENTIMENT_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -257,10 +257,10 @@ export function FilterBar({
               onFilterChange('priority', value as PriorityLevel | 'all')
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[140px] bg-background/50 border-border/50 hover:border-primary/30 transition-all">
               <SelectValue placeholder="Priority" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-background/95 backdrop-blur-xl border-border/50">
               {PRIORITY_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -270,17 +270,17 @@ export function FilterBar({
           </Select>
         </div>
 
-        {/* Reset button */}
+        {/* Reset button with animation */}
         {hasActiveFilters && (
           <Button
             variant="ghost"
             onClick={onReset}
-            className="text-muted-foreground"
+            className="text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all group"
           >
-            <RotateCcw className="h-4 w-4 mr-2" />
+            <RotateCcw className="h-4 w-4 mr-2 group-hover:rotate-[-360deg] transition-transform duration-500" />
             Reset
             {activeFilterCount > 0 && (
-              <Badge variant="secondary" className="ml-2">
+              <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
                 {activeFilterCount}
               </Badge>
             )}
@@ -288,17 +288,20 @@ export function FilterBar({
         )}
       </div>
 
-      {/* Active filters display */}
+      {/* Active filters display with enhanced badges */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Active filters:</span>
+        <div className="flex flex-wrap items-center gap-2 animate-fade-in">
+          <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5" />
+            Active filters:
+          </span>
           
           {filters.status !== 'all' && (
-            <Badge variant="secondary" className="gap-1">
-              Status: {filters.status}
+            <Badge variant="secondary" className="gap-1.5 pl-2 pr-1 py-1 bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors">
+              <span className="text-xs">Status:</span> {filters.status}
               <button
                 onClick={() => onFilterChange('status', 'all')}
-                className="ml-1 hover:text-destructive"
+                className="ml-1 hover:bg-primary/20 rounded-full p-0.5 transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -306,11 +309,11 @@ export function FilterBar({
           )}
 
           {filters.sentiment !== 'all' && (
-            <Badge variant="secondary" className="gap-1">
-              Sentiment: {filters.sentiment}
+            <Badge variant="secondary" className="gap-1.5 pl-2 pr-1 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition-colors">
+              <span className="text-xs">Sentiment:</span> {filters.sentiment}
               <button
                 onClick={() => onFilterChange('sentiment', 'all')}
-                className="ml-1 hover:text-destructive"
+                className="ml-1 hover:bg-purple-500/20 rounded-full p-0.5 transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -318,11 +321,11 @@ export function FilterBar({
           )}
 
           {filters.priority !== 'all' && (
-            <Badge variant="secondary" className="gap-1">
-              Priority: {filters.priority}
+            <Badge variant="secondary" className="gap-1.5 pl-2 pr-1 py-1 bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-colors">
+              <span className="text-xs">Priority:</span> {filters.priority}
               <button
                 onClick={() => onFilterChange('priority', 'all')}
-                className="ml-1 hover:text-destructive"
+                className="ml-1 hover:bg-orange-500/20 rounded-full p-0.5 transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -330,11 +333,12 @@ export function FilterBar({
           )}
 
           {(filters.dateRange.from || filters.dateRange.to) && (
-            <Badge variant="secondary" className="gap-1">
+            <Badge variant="secondary" className="gap-1.5 pl-2 pr-1 py-1 bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors">
+              <Calendar className="w-3 h-3" />
               {formatDateRange(filters.dateRange)}
               <button
                 onClick={() => onFilterChange('dateRange', { from: null, to: null })}
-                className="ml-1 hover:text-destructive"
+                className="ml-1 hover:bg-blue-500/20 rounded-full p-0.5 transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -342,15 +346,16 @@ export function FilterBar({
           )}
 
           {filters.searchQuery && (
-            <Badge variant="secondary" className="gap-1">
-              Search: &quot;{filters.searchQuery.substring(0, 20)}
+            <Badge variant="secondary" className="gap-1.5 pl-2 pr-1 py-1 bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20 hover:bg-green-500/20 transition-colors">
+              <Search className="w-3 h-3" />
+              &quot;{filters.searchQuery.substring(0, 20)}
               {filters.searchQuery.length > 20 ? '...' : ''}&quot;
               <button
                 onClick={() => {
                   setSearchValue('');
                   onFilterChange('searchQuery', '');
                 }}
-                className="ml-1 hover:text-destructive"
+                className="ml-1 hover:bg-green-500/20 rounded-full p-0.5 transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>

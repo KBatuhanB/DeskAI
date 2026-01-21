@@ -145,7 +145,11 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
     return (
       <div className="space-y-3">
         {[...Array(10)].map((_, i) => (
-          <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
+          <div 
+            key={i} 
+            className="h-16 bg-gradient-to-r from-muted/50 to-muted/30 animate-pulse rounded-xl"
+            style={{ animationDelay: `${i * 50}ms` }}
+          />
         ))}
       </div>
     );
@@ -153,11 +157,13 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
 
   if (logs.length === 0) {
     return (
-      <div className="text-center py-12">
-        <Info className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+      <div className="text-center py-16">
+        <div className="inline-flex items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-primary/10 to-purple-500/10 mb-4">
+          <Info className="h-10 w-10 text-primary/60" />
+        </div>
         <h3 className="text-lg font-semibold mb-2">No audit logs found</h3>
-        <p className="text-sm text-muted-foreground">
-          No records found matching the selected filters.
+        <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+          No records found matching the selected filters. Try adjusting your search criteria.
         </p>
       </div>
     );
@@ -165,22 +171,22 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
 
   return (
     <div className="space-y-4">
-      {/* Table */}
-      <div className="border rounded-lg overflow-hidden">
+      {/* Table with enhanced styling */}
+      <div className="border border-border/50 rounded-xl overflow-hidden bg-card/50 backdrop-blur-sm">
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="hover:bg-transparent border-border/50">
               <TableHead className="w-[40px]"></TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>User</TableHead>
-              <TableHead>Entity</TableHead>
-              <TableHead>IP Address</TableHead>
-              <TableHead>Timestamp</TableHead>
+              <TableHead className="font-semibold">Action</TableHead>
+              <TableHead className="font-semibold">User</TableHead>
+              <TableHead className="font-semibold">Entity</TableHead>
+              <TableHead className="font-semibold">IP Address</TableHead>
+              <TableHead className="font-semibold">Timestamp</TableHead>
               <TableHead className="w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {logs.map((log) => {
+            {logs.map((log, index) => {
               const severity = ACTION_SEVERITY[log.action] || {
                 color: 'default',
                 icon: Info,
@@ -188,17 +194,28 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
               const SeverityIcon = severity.icon;
 
               return (
-                <TableRow key={log.id}>
-                  {/* Severity Icon */}
+                <TableRow 
+                  key={log.id} 
+                  className="hover:bg-accent/30 transition-colors border-border/30"
+                  style={{ animationDelay: `${index * 30}ms` }}
+                >
+                  {/* Severity Icon with gradient background */}
                   <TableCell>
-                    <SeverityIcon
-                      className={cn(
-                        'h-4 w-4',
-                        severity.color === 'destructive' && 'text-destructive',
-                        severity.color === 'warning' && 'text-orange-500',
-                        severity.color === 'default' && 'text-muted-foreground'
-                      )}
-                    />
+                    <div className={cn(
+                      'flex items-center justify-center w-8 h-8 rounded-lg',
+                      severity.color === 'destructive' && 'bg-red-500/10',
+                      severity.color === 'warning' && 'bg-orange-500/10',
+                      severity.color === 'default' && 'bg-muted/50'
+                    )}>
+                      <SeverityIcon
+                        className={cn(
+                          'h-4 w-4',
+                          severity.color === 'destructive' && 'text-red-500',
+                          severity.color === 'warning' && 'text-orange-500',
+                          severity.color === 'default' && 'text-muted-foreground'
+                        )}
+                      />
+                    </div>
                   </TableCell>
 
                   {/* Action */}
@@ -265,6 +282,7 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
                       variant="ghost"
                       size="sm"
                       onClick={() => handleViewDetails(log)}
+                      className="hover:bg-primary/10 hover:text-primary transition-colors rounded-lg"
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
@@ -276,26 +294,27 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
         </Table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between">
+      {/* Pagination with enhanced styling */}
+      <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="text-sm text-muted-foreground">
           {total > 0 && (
             <>
-              Showing <span className="font-medium">{(page - 1) * pageSize + 1}</span> -{' '}
-              <span className="font-medium">
+              Showing <span className="font-semibold text-foreground">{(page - 1) * pageSize + 1}</span> -{' '}
+              <span className="font-semibold text-foreground">
                 {Math.min(page * pageSize, total)}
               </span>{' '}
-              of <span className="font-medium">{total}</span> records
+              of <span className="font-semibold text-foreground">{total}</span> records
             </>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size="sm"
             onClick={() => onPageChange(1)}
             disabled={page === 1}
+            className="bg-background/50 border-border/50 hover:bg-primary/10 hover:border-primary/30 hover:text-primary transition-all disabled:opacity-30"
           >
             <ChevronsLeft className="h-4 w-4" />
           </Button>
@@ -304,12 +323,13 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
             size="sm"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 1}
+            className="bg-background/50 border-border/50 hover:bg-primary/10 hover:border-primary/30 hover:text-primary transition-all disabled:opacity-30"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
-          <div className="text-sm">
-            Page {page} of {totalPages}
+          <div className="px-3 py-1.5 text-sm font-medium bg-primary/10 text-primary rounded-lg mx-1">
+            {page} / {totalPages}
           </div>
 
           <Button
@@ -317,6 +337,7 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
             size="sm"
             onClick={() => onPageChange(page + 1)}
             disabled={page === totalPages}
+            className="bg-background/50 border-border/50 hover:bg-primary/10 hover:border-primary/30 hover:text-primary transition-all disabled:opacity-30"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -325,47 +346,48 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
             size="sm"
             onClick={() => onPageChange(totalPages)}
             disabled={page === totalPages}
+            className="bg-background/50 border-border/50 hover:bg-primary/10 hover:border-primary/30 hover:text-primary transition-all disabled:opacity-30"
           >
             <ChevronsRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {/* Details Dialog */}
+      {/* Details Dialog with enhanced styling */}
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl bg-background/95 backdrop-blur-xl border-border/50">
           <DialogHeader>
-            <DialogTitle>Audit Log Details</DialogTitle>
+            <DialogTitle className="text-xl">Audit Log Details</DialogTitle>
             <DialogDescription>
               Detailed information about this activity
             </DialogDescription>
           </DialogHeader>
 
           {selectedLog && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {/* Action */}
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
+              <div className="p-4 rounded-xl bg-muted/30 border border-border/30">
+                <div className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
                   Action
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge>{selectedLog.action}</Badge>
-                  <span className="text-sm">
+                <div className="flex items-center gap-3">
+                  <Badge className="bg-primary/10 text-primary border-primary/20">{selectedLog.action}</Badge>
+                  <span className="text-sm font-medium">
                     {ACTION_LABELS[selectedLog.action] || selectedLog.action}
                   </span>
                 </div>
               </div>
 
               {/* User */}
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
+              <div className="p-4 rounded-xl bg-muted/30 border border-border/30">
+                <div className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
                   User
                 </div>
-                <div className="text-sm">
+                <div className="text-sm font-medium">
                   {selectedLog.user_email || 'System'}
                   {selectedLog.user_id && (
-                    <div className="text-xs text-muted-foreground font-mono mt-1">
-                      ID: {selectedLog.user_id}
+                    <div className="text-xs text-muted-foreground font-mono mt-1 bg-muted/50 px-2 py-1 rounded inline-block">
+                      {selectedLog.user_id}
                     </div>
                   )}
                 </div>
@@ -373,15 +395,15 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
 
               {/* Entity */}
               {(selectedLog.entity_type || selectedLog.entity_id) && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground mb-1">
+                <div className="p-4 rounded-xl bg-muted/30 border border-border/30">
+                  <div className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
                     Entity
                   </div>
                   <div className="text-sm">
-                    <div>Type: {selectedLog.entity_type}</div>
+                    <span className="font-medium">{selectedLog.entity_type}</span>
                     {selectedLog.entity_id && (
-                      <div className="text-xs text-muted-foreground font-mono mt-1">
-                        ID: {selectedLog.entity_id}
+                      <div className="text-xs text-muted-foreground font-mono mt-1 bg-muted/50 px-2 py-1 rounded inline-block">
+                        {selectedLog.entity_id}
                       </div>
                     )}
                   </div>
@@ -389,14 +411,14 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
               )}
 
               {/* IP & User Agent */}
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
+              <div className="p-4 rounded-xl bg-muted/30 border border-border/30">
+                <div className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
                   Connection Info
                 </div>
-                <div className="text-sm space-y-1">
-                  <div className="font-mono">{selectedLog.ip_address || '-'}</div>
+                <div className="text-sm space-y-2">
+                  <div className="font-mono bg-muted/50 px-2 py-1 rounded inline-block">{selectedLog.ip_address || '-'}</div>
                   {selectedLog.user_agent && (
-                    <div className="text-xs text-muted-foreground break-all">
+                    <div className="text-xs text-muted-foreground break-all bg-muted/30 p-2 rounded-lg">
                       {selectedLog.user_agent}
                     </div>
                   )}
@@ -405,22 +427,22 @@ export function AuditLogTable({ logs, isLoading, pagination }: AuditLogTableProp
 
               {/* Metadata */}
               {selectedLog.metadata && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground mb-1">
+                <div className="p-4 rounded-xl bg-muted/30 border border-border/30">
+                  <div className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
                     Metadata
                   </div>
-                  <pre className="text-xs bg-muted p-3 rounded-lg overflow-auto max-h-48">
+                  <pre className="text-xs bg-background/50 p-3 rounded-lg overflow-auto max-h-48 border border-border/30">
                     {JSON.stringify(selectedLog.metadata, null, 2)}
                   </pre>
                 </div>
               )}
 
               {/* Timestamp */}
-              <div>
-                <div className="text-sm font-medium text-muted-foreground mb-1">
+              <div className="p-4 rounded-xl bg-muted/30 border border-border/30">
+                <div className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">
                   Timestamp
                 </div>
-                <div className="text-sm">
+                <div className="text-sm font-medium">
                   {format(
                     new Date(selectedLog.created_at),
                     'dd MMMM yyyy HH:mm:ss',

@@ -1,8 +1,8 @@
 /**
  * Table Component
  * 
- * Modern responsive data table component.
- * Features refined styling, smooth hover states, and better spacing.
+ * Modern responsive data table with refined styling.
+ * Features glass morphism headers, smooth hover states, and elegant spacing.
  * 
  * @component
  */
@@ -31,7 +31,9 @@ const TableHeader = React.forwardRef<
   <thead 
     ref={ref} 
     className={cn(
-      "[&_tr]:border-b bg-muted/30",
+      "[&_tr]:border-b",
+      "bg-muted/30 backdrop-blur-sm",
+      "sticky top-0 z-10",
       className
     )} 
     {...props} 
@@ -58,7 +60,8 @@ const TableFooter = React.forwardRef<
   <tfoot
     ref={ref}
     className={cn(
-      "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
+      "border-t bg-muted/30 backdrop-blur-sm font-medium",
+      "[&>tr]:last:border-b-0",
       className
     )}
     {...props}
@@ -73,9 +76,9 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-border/50 transition-colors duration-150",
-      "hover:bg-muted/50",
-      "data-[state=selected]:bg-primary/5",
+      "border-b border-border/30 transition-all duration-200",
+      "hover:bg-muted/40 hover:shadow-sm",
+      "data-[state=selected]:bg-primary/5 data-[state=selected]:border-primary/20",
       className
     )}
     {...props}
@@ -90,7 +93,8 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-11 px-4 text-left align-middle font-semibold text-muted-foreground text-xs uppercase tracking-wider",
+      "h-12 px-4 text-left align-middle",
+      "font-semibold text-muted-foreground text-xs uppercase tracking-wider",
       "[&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}

@@ -204,24 +204,27 @@ export function ExportButton({
           variant={variant} 
           size={size} 
           disabled={isDisabled}
-          className={className}
+          className={`group ${className} bg-background/50 border-border/50 hover:bg-accent/50 hover:border-primary/30 transition-all`}
         >
           {isExporting ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
           ) : (
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 mr-2 transition-transform group-hover:-translate-y-0.5" />
           )}
           Export
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-52 bg-background/95 backdrop-blur-xl border-border/50 shadow-xl">
         {/* Tickets export */}
-        <DropdownMenuLabel>Tickets ({tickets.length})</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs text-muted-foreground font-medium">
+          Tickets ({tickets.length})
+        </DropdownMenuLabel>
         <DropdownMenuItem 
           onClick={handleTicketsCSV}
           disabled={isExporting || tickets.length === 0}
+          className="rounded-lg hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
         >
-          <FileSpreadsheet className="h-4 w-4 mr-2" />
+          <FileSpreadsheet className="h-4 w-4 mr-2 text-green-500" />
           Export as CSV
           {exportType === 'tickets-csv' && (
             <Loader2 className="h-3 w-3 ml-auto animate-spin" />
@@ -230,8 +233,9 @@ export function ExportButton({
         <DropdownMenuItem 
           onClick={handleTicketsPDF}
           disabled={isExporting || tickets.length === 0}
+          className="rounded-lg hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
         >
-          <FileText className="h-4 w-4 mr-2" />
+          <FileText className="h-4 w-4 mr-2 text-red-500" />
           Export as PDF
           {exportType === 'tickets-pdf' && (
             <Loader2 className="h-3 w-3 ml-auto animate-spin" />
@@ -241,13 +245,16 @@ export function ExportButton({
         {/* Stats export */}
         {stats && (
           <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Dashboard Stats</DropdownMenuLabel>
+            <DropdownMenuSeparator className="bg-border/50" />
+            <DropdownMenuLabel className="text-xs text-muted-foreground font-medium">
+              Dashboard Stats
+            </DropdownMenuLabel>
             <DropdownMenuItem 
               onClick={() => handleStatsExport('csv')}
               disabled={isExporting}
+              className="rounded-lg hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <FileSpreadsheet className="h-4 w-4 mr-2 text-green-500" />
               Stats as CSV
               {exportType === 'stats-csv' && (
                 <Loader2 className="h-3 w-3 ml-auto animate-spin" />
@@ -256,8 +263,9 @@ export function ExportButton({
             <DropdownMenuItem 
               onClick={() => handleStatsExport('pdf')}
               disabled={isExporting}
+              className="rounded-lg hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
             >
-              <FileText className="h-4 w-4 mr-2" />
+              <FileText className="h-4 w-4 mr-2 text-red-500" />
               Stats as PDF
               {exportType === 'stats-pdf' && (
                 <Loader2 className="h-3 w-3 ml-auto animate-spin" />

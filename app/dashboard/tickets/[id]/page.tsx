@@ -243,7 +243,7 @@ export default function TicketDetailPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild className="hover:bg-muted/50">
             <Link href="/dashboard/tickets">
               <ArrowLeft className="w-5 h-5" />
             </Link>
@@ -251,7 +251,9 @@ export default function TicketDetailPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight flex items-center gap-3">
               <span className="text-3xl">{sentimentConfig.emoji}</span>
-              {ticket.customer_name}
+              <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+                {ticket.customer_name}
+              </span>
             </h1>
             <p className="text-muted-foreground flex items-center gap-2 mt-1">
               <Mail className="w-4 h-4" />
@@ -267,7 +269,7 @@ export default function TicketDetailPage() {
             onValueChange={handleStatusChange}
             disabled={savingStatus}
           >
-            <SelectTrigger className="w-[160px]">
+            <SelectTrigger className="w-[160px] bg-background/50 backdrop-blur-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -278,14 +280,14 @@ export default function TicketDetailPage() {
               ))}
             </SelectContent>
           </Select>
-          {savingStatus && <Loader2 className="w-4 h-4 animate-spin" />}
+          {savingStatus && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
         </div>
       </div>
 
       {/* Main Content */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Ticket Details Card */}
-        <Card>
+        <Card className="bg-card/50 backdrop-blur-sm border-border/50">
           <CardHeader>
             <CardTitle className="text-lg">Ticket Details</CardTitle>
           </CardHeader>
@@ -306,7 +308,9 @@ export default function TicketDetailPage() {
             {/* Timestamps */}
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Clock className="w-4 h-4" />
+                <div className="p-1.5 bg-muted rounded-lg">
+                  <Clock className="w-4 h-4" />
+                </div>
                 <div>
                   <p className="font-medium text-foreground">Created</p>
                   <p>{formatDate(ticket.created_at)}</p>
@@ -314,7 +318,9 @@ export default function TicketDetailPage() {
               </div>
               {ticket.resolved_at && (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <CheckCircle className="w-4 h-4" />
+                  <div className="p-1.5 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                    <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
+                  </div>
                   <div>
                     <p className="font-medium text-foreground">Resolved</p>
                     <p>{formatDate(ticket.resolved_at)}</p>
@@ -329,7 +335,7 @@ export default function TicketDetailPage() {
                 <User className="w-4 h-4" />
                 Customer Message
               </h3>
-              <div className="p-4 bg-muted rounded-lg">
+              <div className="p-4 bg-muted/50 rounded-xl border border-border/50">
                 <p className="text-sm whitespace-pre-wrap">{ticket.message_text}</p>
               </div>
             </div>
@@ -337,15 +343,17 @@ export default function TicketDetailPage() {
         </Card>
 
         {/* AI Reply Assistant Card */}
-        <Card>
+        <Card className="bg-gradient-to-br from-primary/5 to-purple-500/5 border-primary/20">
           <CardHeader>
             <CardTitle className="text-lg flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Bot className="w-5 h-5 text-primary" />
+                <div className="p-1.5 bg-gradient-to-br from-primary/20 to-purple-500/20 rounded-lg">
+                  <Bot className="w-5 h-5 text-primary" />
+                </div>
                 AI Reply Assistant
               </div>
               {isStreaming && (
-                <Badge variant="secondary" className="animate-pulse">
+                <Badge variant="secondary" className="animate-pulse bg-primary/10 text-primary border-primary/20">
                   <Sparkles className="w-3 h-3 mr-1" />
                   Streaming...
                 </Badge>

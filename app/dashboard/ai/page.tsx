@@ -53,6 +53,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { sanitizeInput, sanitizeForDisplay } from "@/lib/utils/sanitize"
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { useChatMemory } from "@/hooks/useChatMemory"
 
 // Message types for chat
@@ -364,22 +366,33 @@ export default function AIAssistantPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <Bot className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-lg shadow-primary/25">
+                <Bot className="h-5 w-5 text-white" />
+              </div>
               AI Assistant
+              <Badge variant="outline" className="ml-2 text-xs bg-gradient-to-r from-primary/10 to-purple-500/10">
+                <Sparkles className="h-3 w-3 mr-1" />
+                GPT-4 Powered
+              </Badge>
             </h1>
-            <p className="text-muted-foreground">
-              Your intelligent support companion with conversation memory.
+            <p className="text-muted-foreground mt-1">
+              Your intelligent support companion with conversation memory
             </p>
           </div>
           <div className="flex items-center gap-2">
             {hasMessages && (
               <>
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="text-xs px-3 py-1">
                   <History className="h-3 w-3 mr-1" />
                   {memoryStats.messageCount}/20 messages
                 </Badge>
-                <Button variant="outline" size="sm" onClick={clearChat}>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={clearChat}
+                  className="hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-colors"
+                >
                   <Trash2 className="h-4 w-4 mr-2" />
                   New Chat
                 </Button>
@@ -389,102 +402,134 @@ export default function AIAssistantPage() {
         </div>
 
         {/* Chat Container */}
-        <Card className="flex-1 flex flex-col overflow-hidden">
-          <ScrollArea className="flex-1 p-4">
+        <Card className="flex-1 flex flex-col overflow-hidden border-0 shadow-lg bg-gradient-to-b from-card to-card/80">
+          <ScrollArea className="flex-1 p-6">
             {displayMessages.length === 0 ? (
-              // Empty State
+              // Empty State - Enhanced
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                  <Bot className="h-8 w-8 text-primary" />
+                <div className="relative mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary to-purple-600 rounded-full blur-xl opacity-30 animate-pulse" />
+                  <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center shadow-xl">
+                    <Bot className="h-10 w-10 text-white" />
+                  </div>
                 </div>
-                <h3 className="font-semibold text-lg mb-2">
+                <h3 className="font-bold text-xl mb-2">
                   How can I help you today?
                 </h3>
-                <p className="text-muted-foreground text-sm mb-6 max-w-md">
+                <p className="text-muted-foreground text-sm mb-8 max-w-md">
                   I&apos;m here to help you with customer responses, analyze messages, 
-                  and provide support guidance. Try asking me something!
+                  track orders, and provide support guidance.
                 </p>
                 
-                {/* Suggested Prompts */}
-                <div className="space-y-2 w-full max-w-md">
-                  <p className="text-xs text-muted-foreground font-medium mb-2">
-                    Try asking:
+                {/* Suggested Prompts - Enhanced */}
+                <div className="space-y-3 w-full max-w-lg">
+                  <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-3">
+                    Popular Questions
                   </p>
-                  {SUGGESTED_PROMPTS.slice(0, 3).map((prompt, i) => (
-                    <Button
+                  {SUGGESTED_PROMPTS.slice(0, 4).map((prompt, i) => (
+                    <button
                       key={i}
-                      variant="outline"
-                      className="w-full justify-start text-left h-auto py-3 px-4"
+                      className={cn(
+                        "w-full flex items-center gap-4 p-4 rounded-xl border bg-card/50",
+                        "hover:bg-muted/50 hover:border-primary/50 hover:shadow-md",
+                        "transition-all duration-200 text-left group"
+                      )}
                       onClick={() => handleSuggestedPrompt(prompt)}
                     >
-                      <MessageSquare className="h-4 w-4 mr-3 flex-shrink-0 text-muted-foreground" />
-                      <span className="text-sm">{prompt}</span>
-                    </Button>
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <MessageSquare className="h-5 w-5 text-primary" />
+                      </div>
+                      <span className="text-sm flex-1">{prompt}</span>
+                      <Send className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </button>
                   ))}
                 </div>
               </div>
             ) : (
-              // Messages List
-              <div className="space-y-4">
-                {displayMessages.map((message) => (
+              // Messages List - Enhanced
+              <div className="space-y-6">
+                {displayMessages.map((message, index) => (
                   <div
                     key={message.id}
                     className={cn(
-                      "flex gap-3",
+                      "flex gap-4 animate-fade-in-up",
                       message.role === 'user' ? "justify-end" : "justify-start"
                     )}
+                    style={{ animationDelay: `${index * 50}ms` }}
                   >
                     {message.role === 'assistant' && (
-                      <Avatar className="h-8 w-8 flex-shrink-0">
-                        <AvatarFallback className="bg-primary text-primary-foreground">
-                          <Bot className="h-4 w-4" />
-                        </AvatarFallback>
-                      </Avatar>
+                      <div className="relative">
+                        <div className="absolute inset-0 bg-gradient-to-br from-primary to-purple-600 rounded-full blur opacity-30" />
+                        <Avatar className="h-10 w-10 flex-shrink-0 border-2 border-primary/20">
+                          <AvatarFallback className="bg-gradient-to-br from-primary to-purple-600 text-white">
+                            <Bot className="h-5 w-5" />
+                          </AvatarFallback>
+                        </Avatar>
+                      </div>
                     )}
                     
                     <div
                       className={cn(
-                        "max-w-[80%] rounded-lg px-4 py-3",
+                        "max-w-[75%] rounded-2xl px-5 py-4 shadow-sm",
                         message.role === 'user'
-                          ? "bg-primary text-primary-foreground"
+                          ? "bg-gradient-to-br from-primary to-purple-600 text-white rounded-br-md"
                           : message.isError
-                          ? "bg-destructive/10 border border-destructive/20"
-                          : "bg-muted"
+                          ? "bg-destructive/10 border border-destructive/20 rounded-bl-md"
+                          : "bg-muted/80 backdrop-blur-sm border border-border/50 rounded-bl-md"
                       )}
                     >
-                      <div className="text-sm whitespace-pre-wrap">
-                        {message.content || (
-                          <div className="flex items-center gap-2">
-                            <RefreshCw className="h-3 w-3 animate-spin" />
-                            <span>Thinking...</span>
+                      <div className="text-sm leading-relaxed">
+                        {message.content ? (
+                          message.role === 'assistant' ? (
+                            <div className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-p:my-2 prose-p:text-foreground prose-headings:my-3 prose-headings:text-foreground prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-li:text-foreground prose-hr:my-4 prose-strong:text-foreground prose-strong:font-semibold prose-a:text-primary prose-code:text-foreground prose-pre:bg-muted/50 prose-pre:text-foreground">
+                              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                {message.content}
+                              </ReactMarkdown>
+                            </div>
+                          ) : (
+                            <span className="whitespace-pre-wrap">{message.content}</span>
+                          )
+                        ) : (
+                          <div className="flex items-center gap-3">
+                            <div className="flex gap-1">
+                              <span className="w-2 h-2 rounded-full bg-current animate-bounce" style={{ animationDelay: '0ms' }} />
+                              <span className="w-2 h-2 rounded-full bg-current animate-bounce" style={{ animationDelay: '150ms' }} />
+                              <span className="w-2 h-2 rounded-full bg-current animate-bounce" style={{ animationDelay: '300ms' }} />
+                            </div>
+                            <span className="text-muted-foreground">AI is thinking...</span>
                           </div>
                         )}
                       </div>
                       
-                      {/* Message Actions */}
+                      {/* Message Actions - Enhanced */}
                       {message.role === 'assistant' && message.content && (
-                        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border/50">
+                        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/50">
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs"
+                            className="h-8 px-3 text-xs hover:bg-primary/10 hover:text-primary"
                             onClick={() => copyToClipboard(message.content, message.id)}
                           >
                             {copiedId === message.id ? (
-                              <Check className="h-3 w-3 mr-1 text-green-600" />
+                              <>
+                                <Check className="h-3.5 w-3.5 mr-1.5 text-green-600" />
+                                <span className="text-green-600">Copied!</span>
+                              </>
                             ) : (
-                              <Copy className="h-3 w-3 mr-1" />
+                              <>
+                                <Copy className="h-3.5 w-3.5 mr-1.5" />
+                                Copy response
+                              </>
                             )}
-                            {copiedId === message.id ? 'Copied!' : 'Copy'}
                           </Button>
                         </div>
                       )}
                     </div>
 
                     {message.role === 'user' && (
-                      <Avatar className="h-8 w-8 flex-shrink-0">
+                      <Avatar className="h-10 w-10 flex-shrink-0 border-2 border-primary/20">
                         <AvatarFallback className="bg-secondary">
-                          <User className="h-4 w-4" />
+                          <User className="h-5 w-5" />
                         </AvatarFallback>
                       </Avatar>
                     )}
@@ -495,44 +540,56 @@ export default function AIAssistantPage() {
             )}
           </ScrollArea>
 
-          {/* Input Area */}
-          <div className="p-4 border-t">
-            <form onSubmit={handleSubmit} className="flex gap-2">
-              <Textarea
-                ref={inputRef}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask me anything about customer support..."
-                className="min-h-[44px] max-h-[120px] resize-none"
-                disabled={isLoading}
-              />
+          {/* Input Area - Enhanced */}
+          <div className="p-4 border-t bg-muted/30 backdrop-blur-sm">
+            <form onSubmit={handleSubmit} className="flex gap-3">
+              <div className="flex-1 relative">
+                <Textarea
+                  ref={inputRef}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ask me anything about customer support..."
+                  className="min-h-[52px] max-h-[120px] resize-none pr-4 rounded-xl border-0 bg-card shadow-sm focus:ring-2 focus:ring-primary/20"
+                  disabled={isLoading}
+                />
+              </div>
               <Button 
                 type="submit" 
-                size="icon" 
+                size="icon"
+                className="h-[52px] w-[52px] rounded-xl bg-gradient-to-br from-primary to-purple-600 hover:opacity-90 shadow-lg shadow-primary/25"
                 disabled={!inputValue.trim() || isLoading}
               >
                 {isLoading ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  <RefreshCw className="h-5 w-5 animate-spin" />
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <Send className="h-5 w-5" />
                 )}
               </Button>
             </form>
-            <p className="text-xs text-muted-foreground mt-2">
-              Press Enter to send, Shift+Enter for new line
-            </p>
+            <div className="flex items-center justify-between mt-2">
+              <p className="text-xs text-muted-foreground">
+                Press <kbd className="px-1.5 py-0.5 rounded bg-muted font-mono text-[10px]">Enter</kbd> to send, <kbd className="px-1.5 py-0.5 rounded bg-muted font-mono text-[10px]">Shift+Enter</kbd> for new line
+              </p>
+              {hasMessages && (
+                <p className="text-xs text-muted-foreground">
+                  {20 - memoryStats.messageCount} messages remaining
+                </p>
+              )}
+            </div>
           </div>
         </Card>
       </div>
 
-      {/* Sidebar - Quick Actions */}
+      {/* Sidebar - Quick Actions - Enhanced */}
       <div className="w-80 flex flex-col gap-4">
         {/* Quick Actions Card */}
-        <Card>
+        <Card className="border-0 shadow-lg">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+              </div>
               Quick Actions
             </CardTitle>
             <CardDescription className="text-xs">
@@ -542,17 +599,28 @@ export default function AIAssistantPage() {
           <CardContent className="space-y-2">
             {QUICK_ACTIONS.map((action) => {
               const Icon = action.icon
+              const categoryColors = {
+                rag: 'from-green-500/20 to-emerald-500/20 text-green-600',
+                template: 'from-blue-500/20 to-cyan-500/20 text-blue-600',
+                analysis: 'from-orange-500/20 to-amber-500/20 text-orange-600',
+                response: 'from-purple-500/20 to-pink-500/20 text-purple-600',
+              }
               return (
                 <Button
                   key={action.id}
                   variant="outline"
-                  className="w-full justify-start h-auto py-2 px-3"
+                  className="w-full justify-start h-auto py-3 px-3 hover:bg-muted/50 hover:border-primary/50 transition-all group border-0 shadow-sm"
                   onClick={() => handleQuickAction(action)}
                 >
-                  <Icon className="h-4 w-4 mr-2 flex-shrink-0 text-muted-foreground" />
-                  <div className="flex flex-col items-start">
+                  <div className={cn(
+                    "w-9 h-9 rounded-lg bg-gradient-to-br flex items-center justify-center mr-3 group-hover:scale-110 transition-transform",
+                    categoryColors[action.category]
+                  )}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="flex flex-col items-start flex-1 min-w-0">
                     <span className="text-sm font-medium">{action.label}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground truncate w-full">
                       {action.description}
                     </span>
                   </div>
@@ -562,34 +630,43 @@ export default function AIAssistantPage() {
           </CardContent>
         </Card>
 
-        {/* Stats Card */}
-        <Card>
+        {/* Stats Card - Enhanced */}
+        <Card className="border-0 shadow-lg">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <History className="h-4 w-4 text-primary" />
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center">
+                <History className="h-3.5 w-3.5 text-primary" />
+              </div>
               Session Stats
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex justify-between items-center">
+          <CardContent className="space-y-3">
+            <div className="flex justify-between items-center p-2 rounded-lg bg-muted/50">
               <span className="text-xs text-muted-foreground">Messages</span>
-              <Badge variant="outline">{memoryStats.messageCount}/20</Badge>
+              <Badge variant="outline" className="font-mono">{memoryStats.messageCount}/20</Badge>
             </div>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center p-2 rounded-lg bg-muted/50">
               <span className="text-xs text-muted-foreground">Your messages</span>
-              <Badge variant="outline">{memoryStats.userMessageCount}</Badge>
+              <Badge variant="outline" className="font-mono">{memoryStats.userMessageCount}</Badge>
             </div>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center p-2 rounded-lg bg-muted/50">
               <span className="text-xs text-muted-foreground">AI responses</span>
-              <Badge variant="outline">{memoryStats.assistantMessageCount}</Badge>
+              <Badge variant="outline" className="font-mono">{memoryStats.assistantMessageCount}</Badge>
             </div>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center p-2 rounded-lg bg-muted/50">
               <span className="text-xs text-muted-foreground">Est. tokens</span>
-              <Badge variant="outline">{memoryStats.totalTokens}</Badge>
+              <Badge variant="outline" className="font-mono">{memoryStats.totalTokens}</Badge>
             </div>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center p-2 rounded-lg bg-muted/50">
               <span className="text-xs text-muted-foreground">Memory</span>
-              <Badge variant={memoryStats.messageCount >= 18 ? "destructive" : "outline"}>
+              <Badge 
+                variant={memoryStats.messageCount >= 18 ? "destructive" : "outline"}
+                className={cn(
+                  memoryStats.messageCount >= 18 
+                    ? "bg-gradient-to-r from-red-500 to-rose-500 border-0" 
+                    : "bg-gradient-to-r from-green-500/10 to-emerald-500/10 text-green-600 border-green-500/30"
+                )}
+              >
                 {memoryStats.messageCount >= 18 ? 'Almost full' : 'Active'}
               </Badge>
             </div>
